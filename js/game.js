@@ -2040,20 +2040,6 @@
       ctx.restore();
     }
     drawWall(t);
-    // damage texts — 크고 또렷하게, 등장 순간 톡 튀는 팝 스케일
-    for (const tx of G.texts) {
-      const a = clamp(tx.life / tx.max, 0, 1);
-      const age = tx.max - tx.life;
-      const sc = age < 0.1 ? 0.55 + 4.5 * age : 1 + Math.max(0, 0.2 * (1 - (age - 0.1) * 3.2));
-      ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.8);
-      ctx.translate(tx.x, tx.y); ctx.scale(sc, sc);
-      ctx.font = `bold ${tx.size}px 'SBJua', 'Noto Sans KR', sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-      ctx.lineWidth = Math.max(4, tx.size * 0.28); ctx.strokeStyle = 'rgba(10,6,34,.92)';
-      if (tx.crit) { ctx.shadowColor = tx.col; ctx.shadowBlur = 10; }
-      ctx.strokeText(tx.text, 0, 0); ctx.fillStyle = tx.col; ctx.fillText(tx.text, 0, 0);
-      ctx.restore();
-    }
     ctx.restore();
     // screen flash
     if (G.flash > 0) {
@@ -2067,6 +2053,20 @@
       const a = 0.18 + 0.14 * Math.sin(t * 5);
       g.addColorStop(0, 'rgba(255,40,60,0)'); g.addColorStop(1, `rgba(255,40,60,${a})`);
       ctx.fillStyle = g; ctx.fillRect(0, CH - 110, CW, 110);
+    }
+    // damage texts — 화면 플래시 위에 항상 또렷하게, 등장 순간 톡 튀는 팝 스케일
+    for (const tx of G.texts) {
+      const a = clamp(tx.life / tx.max, 0, 1);
+      const age = tx.max - tx.life;
+      const sc = age < 0.1 ? 0.55 + 4.5 * age : 1 + Math.max(0, 0.2 * (1 - (age - 0.1) * 3.2));
+      ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.8);
+      ctx.translate(tx.x, tx.y); ctx.scale(sc, sc);
+      ctx.font = `bold ${tx.size}px 'SBJua', 'Noto Sans KR', sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(4, tx.size * 0.28); ctx.strokeStyle = 'rgba(10,6,34,.92)';
+      if (tx.crit) { ctx.shadowColor = tx.col; ctx.shadowBlur = 10; }
+      ctx.strokeText(tx.text, 0, 0); ctx.fillStyle = tx.col; ctx.fillText(tx.text, 0, 0);
+      ctx.restore();
     }
   }
 
