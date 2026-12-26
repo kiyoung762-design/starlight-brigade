@@ -124,3 +124,35 @@ window.SB_I18N = {
     soldHero: '{name} 解雇 +{n}G', waveShort: 'W{n}'
   }
 };
+
+/* ---- v3.5 추가 문자열: 수호천사 · 액티브 스킬 · CP · 해금 ---- */
+(function () {
+  'use strict';
+  var add = {
+    ko: {
+      unlockInCodex: 'STAGE {n} 해금', lockedHeroName: '???',
+      angelTitle: '수호천사', angelDesc: '주기적으로 아군 성벽·용병단 체력을 회복해요', angelHeal: '회복량', angelCooldown: '쿨타임',
+      angelUpgrade: '강화', angelMax: '최대 레벨!', angelUpgraded: '🕊️ 수호천사 Lv.{lv} · 회복 {pct}%!',
+      angelFeathers: '성광 깃털', angelSheetHint: '골드로 강화하면 회복량이 늘고 쿨타임이 짧아져요', angelNext: '다음 레벨',
+      cpLabel: '전투력', activeHint: '영웅을 탭하면 고유 스킬!', newBadge: 'NEW!',
+      startBtn: '출전하기', summonBtn: '소환', stageStart: '출전!'
+    },
+    en: {
+      unlockInCodex: 'Unlock at STAGE {n}', lockedHeroName: '???',
+      angelTitle: 'Guardian Angel', angelDesc: 'Periodically heals our wall and brigade', angelHeal: 'Heal', angelCooldown: 'Cooldown',
+      angelUpgrade: 'Upgrade', angelMax: 'MAX LEVEL!', angelUpgraded: '🕊️ Guardian Angel Lv.{lv} · Heal {pct}%!',
+      angelFeathers: 'Starlight Feathers', angelSheetHint: 'Upgrade with gold to heal more, faster', angelNext: 'Next level',
+      cpLabel: 'CP', activeHint: 'Tap a hero to cast their unique skill!', newBadge: 'NEW!',
+      startBtn: 'BATTLE', summonBtn: 'Summon', stageStart: 'GO!'
+    },
+    ja: {
+      unlockInCodex: 'STAGE {n} で解放', lockedHeroName: '???',
+      angelTitle: '守護天使', angelDesc: '定期的に城壁と傭兵団のHPを回復します', angelHeal: '回復量', angelCooldown: 'クールタイム',
+      angelUpgrade: '強化', angelMax: '最大レベル！', angelUpgraded: '🕊️ 守護天使 Lv.{lv} · 回復 {pct}%！',
+      angelFeathers: '星明かりの羽根', angelSheetHint: 'ゴールドで強化すると回復量アップ・クール短縮', angelNext: '次のレベル',
+      cpLabel: '戦闘力', activeHint: 'ヒーローをタップで固有スキル発動！', newBadge: 'NEW!',
+      startBtn: '出撃', summonBtn: '召喚', stageStart: 'GO!'
+    }
+  };
+  Object.keys(add).forEach(function (l) { if (window.SB_I18N[l]) Object.assign(window.SB_I18N[l], add[l]); });
+})();

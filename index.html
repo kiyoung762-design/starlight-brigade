@@ -26,12 +26,18 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
   <link rel="preload" as="image" href="assets/bg/ch1.jpg">
-  <link rel="stylesheet" href="styles.css?v=3">
-  <script src="js/data.js?v=3" defer></script>
-  <script src="js/i18n.js?v=3" defer></script>
-  <script src="js/audio.js?v=3" defer></script>
-  <script src="js/mini.js?v=3" defer></script>
-  <script src="js/game.js?v=3" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=4">
+  <script src="js/data.js?v=4" defer></script>
+  <script src="js/i18n.js?v=4" defer></script>
+  <script src="js/audio.js?v=4" defer></script>
+  <script src="js/projectiles.js?v=4" defer></script>
+  <script src="js/net.js?v=4" defer></script>
+  <script src="js/mini.js?v=4" defer></script>
+  <script src="js/summon.js?v=4" defer></script>
+  <script src="js/game.js?v=4" defer></script>
 </head>
 <body>
   <div class="app mode-title" id="app">
@@ -41,7 +47,9 @@
       <div class="hud-row hud-top">
         <div class="chap-chip"><span class="chap-num" id="chapNum">1구역</span><span class="chap-name" id="chapName">별빛 숲</span></div>
         <div class="wave-chip"><span class="wave-label">STAGE</span><span id="stageNum">1</span><span class="wave-max">/100</span></div>
+        <div class="cp-chip" title="전투력"><span class="cp-ico" aria-hidden="true">💪</span><span class="cp-lbl" id="cpLbl">CP</span><b id="cpNum">0</b></div>
         <div class="gold-chip"><span class="gold-ico" aria-hidden="true">🪙</span><span id="goldNum">40</span></div>
+        <span class="cp-pop" id="cpPop" aria-live="polite"></span>
         <button type="button" id="bgmBtn" class="icon-btn" aria-pressed="true" title="BGM"><span aria-hidden="true">🎵</span></button>
         <button type="button" id="sfxBtn" class="icon-btn" aria-pressed="true" title="SFX"><span aria-hidden="true">🔊</span></button>
         <button type="button" id="pauseBtn" class="icon-btn" aria-pressed="false" title="Pause"><span aria-hidden="true">⏸</span></button>
@@ -57,6 +65,7 @@
     <div class="mini-strip" id="miniStrip">
       <span class="gem-chip" title="별빛 보석"><span aria-hidden="true">💎</span><span id="gemNum">0</span></span>
       <span class="bank-chip" title="보관 골드"><span aria-hidden="true">🪙</span><span id="bankGoldNum">0</span></span>
+      <button type="button" id="summonBtnTop" class="mini-tab mini-tab-summon"><span aria-hidden="true">✨</span><span data-i18n="summonBtn">소환</span></button>
       <button type="button" id="miniBtn" class="mini-tab mini-tab-arena"><span aria-hidden="true">🎮</span><span data-i18n="miniGame">미니게임</span><i class="reddot" id="miniDot" hidden></i></button>
       <button type="button" id="eventBtn" class="mini-tab mini-tab-event"><span aria-hidden="true">🎁</span><span data-i18n="eventTab">이벤트</span><i class="reddot" id="eventDot" hidden></i></button>
     </div>
@@ -64,6 +73,23 @@
     <!-- ===== 전투 영역 ===== -->
     <section class="stage" id="stage">
       <canvas id="game" aria-label="Starlight Brigade battlefield"></canvas>
+
+      <!-- 🕊️ 수호천사 -->
+      <button type="button" id="angelBtn" class="angel-btn" aria-label="Guardian Angel">
+        <svg class="angel-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <ellipse cx="32" cy="7.5" rx="9.5" ry="2.8" fill="none" stroke="#ffd166" stroke-width="2.6"/>
+          <path class="angel-wing angel-wing-l" d="M22 36 C10 26 2 34 5 44 C9 39 13 42 15 46 C18 41 20 40 24 41 Z" fill="#fff6d8" stroke="#e6c46a" stroke-width="1.4"/>
+          <path class="angel-wing angel-wing-r" d="M42 36 C54 26 62 34 59 44 C55 39 51 42 49 46 C46 41 44 40 40 41 Z" fill="#fff6d8" stroke="#e6c46a" stroke-width="1.4"/>
+          <path d="M20 52 C22 40 42 40 44 52 L46 60 L18 60 Z" fill="#fffaf0" stroke="#e0c78a" stroke-width="1.6"/>
+          <circle cx="32" cy="30" r="12.5" fill="#ffe3c8" stroke="#c98a5a" stroke-width="1.6"/>
+          <path d="M19.5 28 C20 16 44 16 44.5 28 C40 21 24 21 19.5 28 Z" fill="#ffe066" stroke="#d9a93a" stroke-width="1.2"/>
+          <circle cx="27.5" cy="31" r="2" fill="#3a2a5a"/><circle cx="36.5" cy="31" r="2" fill="#3a2a5a"/>
+          <circle cx="25.5" cy="34" r="1.6" fill="#ffb3c1" opacity=".7"/><circle cx="38.5" cy="34" r="1.6" fill="#ffb3c1" opacity=".7"/>
+          <path d="M29.5 35.5 Q32 38 34.5 35.5" stroke="#c96a6a" fill="none" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M32 47 l2.2 4.2 4.6.6-3.4 3.2.8 4.6-4.2-2.3-4.2 2.3.8-4.6-3.4-3.2 4.6-.6z" fill="#ffd166" stroke="#c98a1a" stroke-width="1"/>
+        </svg>
+        <span class="angel-lv-tag" id="angelLvTag">Lv.1</span>
+      </button>
 
       <div class="boss-bar" id="bossBar" hidden>
         <div class="boss-name-row"><span class="boss-tag">BOSS</span><span id="bossName">성벽 골렘</span></div>
@@ -149,10 +175,11 @@
           </div>
           <div class="tp-bar"><i id="titleStageFill"></i></div>
         </div>
-        <button type="button" id="startBtn" class="btn-start"><span class="start-arrow" aria-hidden="true">▶</span><span data-i18n="continueBtn">이어하기</span><span class="start-stage" id="startStageLabel">STAGE 1</span></button>
+        <button type="button" id="startBtn" class="btn-start"><span class="start-arrow" aria-hidden="true">▶</span><span data-i18n="startBtn">출전하기</span><span class="start-stage" id="startStageLabel">STAGE 1</span></button>
         <div class="title-row2">
           <button type="button" id="stageBtn" class="btn-ghost2" data-i18n="stageSelect">스테이지 선택</button>
           <button type="button" id="codexBtn" class="btn-ghost2" data-i18n="codex">영웅 도감</button>
+          <button type="button" id="summonBtnTitle" class="btn-summon-t"><span aria-hidden="true">✨</span> <span data-i18n="summonBtn">소환</span></button>
         </div>
         <div class="title-row2 title-mini-row">
           <button type="button" id="miniBtnTitle" class="btn-mini-t"><span aria-hidden="true">🎮</span><span data-i18n="miniGame">미니게임</span><i class="reddot" id="miniDotTitle" hidden></i></button>
@@ -303,6 +330,7 @@
       <div class="arena-hud" id="arenaHud" hidden>
         <div class="ar-top">
           <div class="ar-score-box"><span class="ar-score-label">SCORE</span><span id="arScore">0</span></div>
+          <div class="ar-rank">#<b id="arRank">1</b><span>/4</span></div>
           <div class="ar-best">BEST <b id="arBest">0</b></div>
           <button type="button" class="close-btn ar-exit" id="arPauseBtn" aria-label="Pause">⏸</button>
         </div>
@@ -311,11 +339,14 @@
           <span class="ar-stat">⏱ <b id="arTime">0:00</b></span>
           <span class="ar-stat">⚔️ <b id="arBlades">3</b>/12</span>
           <span class="ar-stat">★ Lv <b id="arLevel">1</b></span>
+          <span class="ar-stat ar-zone-stat">⭕ <b id="arZoneTxt">100%</b></span>
         </div>
+        <div class="ar-zone-warn" id="arZoneWarn" hidden>⚠ 별빛 자기장 밖! 어서 안으로!</div>
         <div class="ar-combo" id="arCombo" hidden><b id="arComboNum">x2</b> COMBO</div>
         <div class="ar-banner" id="arBanner" hidden></div>
       </div>
       <div class="arena-joy" id="arenaJoy" hidden><i id="arenaJoyKnob"></i></div>
+      <button type="button" class="ar-dash" id="arDashBtn" aria-label="Dash"><span aria-hidden="true">⚡</span><b data-i18n="arenaDash">대시</b><i id="arDashCd"></i></button>
 
       <div class="arena-intro" id="arenaIntro">
         <div class="ai-card">
@@ -336,8 +367,10 @@
           <h2 class="result-title good" data-i18n="arenaResultTitle">아레나 결과</h2>
           <div class="ar-big-score" id="arResScore">0</div>
           <div class="ar-res-grid">
+            <div class="result-cell"><span data-i18n="arenaRank">순위</span><strong id="arResRank">1위</strong></div>
             <div class="result-cell"><span data-i18n="arenaKills">처치</span><strong id="arResKills">0</strong></div>
             <div class="result-cell"><span data-i18n="arenaTime">생존 시간</span><strong id="arResTime">0:00</strong></div>
+            <div class="result-cell"><span data-i18n="arenaStreak">연승</span><strong id="arResStreak">0</strong></div>
             <div class="result-cell"><span data-i18n="arenaMaxCombo">최고 콤보</span><strong id="arResCombo">0</strong></div>
             <div class="result-cell"><span data-i18n="arenaBest">최고 기록</span><strong id="arResBest">0</strong></div>
           </div>
@@ -428,6 +461,29 @@
         <p class="attend-note" data-i18n="attendNote">매일 출석 도장을 찍고 7일차 대박 보상을 받아 보세요!</p>
       </div>
     </section>
+
+    <!-- ===== 🕊️ 수호천사 시트 ===== -->
+    <section class="overlay modal-overlay" id="angelSheet" hidden>
+      <div class="modal-panel angel-panel" role="dialog" aria-modal="true">
+        <button type="button" class="close-btn angel-close" id="angelClose" aria-label="Close">✕</button>
+        <div class="angel-head">
+          <div class="angel-portrait" aria-hidden="true">🕊️</div>
+          <div><h2 data-i18n="angelTitle">수호천사</h2><p class="angel-desc" data-i18n="angelDesc">주기적으로 아군 성벽·용병단 체력을 회복해요</p></div>
+        </div>
+        <div class="angel-stats">
+          <div class="angel-stat"><span>LEVEL</span><strong id="angelLvBig">Lv.1</strong></div>
+          <div class="angel-stat"><span data-i18n="angelHeal">회복량</span><strong id="angelPctBig">5%</strong></div>
+          <div class="angel-stat"><span data-i18n="angelCooldown">쿨타임</span><strong id="angelCdBig">8.0s</strong></div>
+        </div>
+        <p class="angel-next"><b data-i18n="angelNext">다음 레벨</b> · <span id="angelNextPct"></span></p>
+        <button type="button" id="angelUpBtn" class="btn-primary angel-up"><span aria-hidden="true">🪙</span> 150 강화</button>
+        <p class="angel-feather"><span data-i18n="angelFeathers">성광 깃털</span> <b id="angelFeathers">0</b></p>
+        <p class="angel-hint" data-i18n="angelSheetHint">골드로 강화하면 회복량이 늘고 쿨타임이 짧아져요</p>
+      </div>
+    </section>
+
+    <!-- ===== ✨ 별빛 소환 제단 (summon.js가 그린다) ===== -->
+    <section class="overlay summon-overlay" id="summonOverlay" hidden></section>
 
     <!-- ===== 로딩 ===== -->
     <div class="overlay loading-overlay" id="loadingOverlay">

@@ -63,7 +63,7 @@
 
   function defaultBank() { return { gold: 0, gems: 0, tickets: 0, frames: 0, buffs: { arena2x: 0, heroUp: 0 }, freeHero: null }; }
   function defaultSave() {
-    return { lang: 'ko', bgm: true, sfx: true, codex: {}, chapters: {}, lastChapter: 0, lastStage: 1, stageCleared: 0, titles: [], bank: defaultBank(), mini: null };
+    return { lang: 'ko', bgm: true, sfx: true, codex: {}, chapters: {}, lastChapter: 0, lastStage: 1, stageCleared: 0, titles: [], bank: defaultBank(), mini: null, angel: { lv: 1, feathers: 0 }, seenHeroes: {}, summon: { date: '', freeUsed: 0, pity: 0, total: 0 } };
   }
   let save = defaultSave();
 
@@ -86,6 +86,11 @@
     pendingNext: false,
     previewHero: null,
     tileAtkAt: {},
+    actCd: new Array(16).fill(0),
+    angelT: 3.2, angelBeams: 0,
+    cpShown: -1, cpQueue: 0,
+    openingT: 0, bossWarnT: 0, bossWarnName: '',
+    freezeSeq: 0,
     miniPaused: false,
     lastClear: null
   };
@@ -152,6 +157,9 @@
         save.codex = o.codex || {};
         save.chapters = o.chapters || {};
         save.titles = Array.isArray(o.titles) ? o.titles : [];
+        save.angel = Object.assign({ lv: 1, feathers: 0 }, o.angel || {});
+        save.seenHeroes = o.seenHeroes || {};
+        save.summon = Object.assign({ date: '', freeUsed: 0, pity: 0, total: 0 }, o.summon || {});
         save.stageCleared = Math.max(0, Math.min(D.STAGE_MAX, o.stageCleared | 0));
         const b = o.bank || {};
         save.bank = Object.assign(defaultBank(), b);
@@ -174,9 +182,10 @@
   /* ------------------------------------------------------------------ */
   const IMG = {};
   const tintCache = {};
+  function heroAtkImg(type) { return 'assets/heroes/' + type + '_atk.png'; }
   function preloadImages() {
     const urls = [];
-    D.HERO_ORDER.forEach((h) => urls.push(D.HEROES[h].img));
+    D.HERO_ORDER.forEach((h) => { urls.push(D.HEROES[h].img); urls.push(heroAtkImg(h)); });
     urls.push('assets/heroes/s2a.png', 'assets/heroes/s2b.png');
     Object.keys(D.MONSTERS).forEach((m) => urls.push(D.MONSTERS[m].img));
     D.CHAPTERS.forEach((c) => urls.push(c.bg));
@@ -269,6 +278,8 @@
     }
     if (force || hudCache.poor !== (G.gold < cost)) { hudCache.poor = G.gold < cost; els.summonBtn.classList.toggle('poor', G.gold < cost); }
     if (force) { els.chapNum.textContent = chLabel(G.chapter); els.chapName.textContent = chName(G.chapter); }
+    updateCP(force);
+    const ab = el('angelBtn'); if (ab) { const lv = angelLv(); if (hudCache.angelLv !== lv) { hudCache.angelLv = lv; const lvEl = el('angelLvTag'); if (lvEl) lvEl.textContent = 'Lv.' + lv; } }
   }
   function updateUltUI() {
     const v = Math.min(100, Math.floor(G.ult));
@@ -379,12 +390,15 @@
   }
   function renderCodex() {
     let found = 0, sum = 0;
-    D.HERO_ORDER.forEach((h) => { const m = save.codex[h] || 0; if (m > 0) found++; sum += m; });
+    D.HERO_ORDER.forEach((h) => { let m = save.codex[h] || 0; if (heroUnlocked(h) && m <= 0) m = 1; if (m > 0) found++; sum += m; });
     els.codexProgress.textContent = tr('codexProgress', { a: found, b: sum, c: D.HERO_ORDER.length, d: D.HERO_ORDER.length * 5 });
     els.codexGrid.innerHTML = D.HERO_ORDER.map((h) => {
-      const mx = save.codex[h] || 0;
       const hd = D.HEROES[h];
-      if (!heroUnlocked(h)) {
+      const unlocked = heroUnlocked(h);
+      // 기본 4종(unlock 0)은 처음부터 컬러 공개 · 나머지 8종은 해금 전까지 검은 실루엣 + ??? + STAGE N 해금
+      let mx = save.codex[h] || 0;
+      if (unlocked && mx <= 0) mx = 1; // 해금(오픈)된 영웅은 즉시 컬러 공개 + NEW!
+      if (!unlocked) {
         return `<button type="button" class="codex-card locked-hero" data-hero="${h}" style="--hc:${hd.glow}">
           <div class="cc-art">${shadowHTML(h)}<span class="lock-badge" aria-hidden="true">🔒</span></div>
           <div class="cc-name">${tr('lockedHeroName')}</div>
@@ -400,8 +414,9 @@
       }
       let st = '';
       for (let i = 1; i <= 5; i++) st += `<i class="st${i <= mx ? ' on' : ''}">★</i>`;
-      return `<button type="button" class="codex-card" data-hero="${h}" style="--hc:${hd.glow}">
-        <div class="cc-art">${heroVisualHTML(h, mx)}</div>
+      const isNew = !save.seenHeroes[h];
+      return `<button type="button" class="codex-card${isNew ? ' is-new' : ''}" data-hero="${h}" style="--hc:${hd.glow}">
+        <div class="cc-art">${heroVisualHTML(h, mx)}${isNew ? '<span class="new-badge">NEW!</span>' : ''}</div>
         <div class="cc-name">${heroName(h)} <small>${heroTitle(h)}</small></div>
         <div class="cc-stars"><span class="stars">${st}</span></div>
         <div class="cc-sub">${tr('maxStarShort', { n: mx })} · ${hd.role[lang()]}</div>
@@ -423,9 +438,11 @@
   }
 
   function openHeroDetail(h) {
-    const mx = save.codex[h] || 0;
+    let mx = save.codex[h] || 0;
     const locked = !heroUnlocked(h);
     const hd = D.HEROES[h];
+    if (!locked && mx <= 0) mx = 1;
+    if (!locked && !save.seenHeroes[h]) { save.seenHeroes[h] = 1; persist(); setTimeout(renderCodex, 0); }
     const tiers = tArr('tierNames'), descs = tArr('tierDescs');
     let ev = '';
     for (let s = 1; s <= 5; s++) {
@@ -598,7 +615,8 @@
       }
     }
     // hero sprite with weapon-use motion (tilt / squash- stretch per attack)
-    const him = IMG[hd.img];
+    const lockedHero = !heroUnlocked(hero);
+    const him = lockedHero ? tintedSprite(hd.img, '#000000') : IMG[hd.img];
     if (him && him.naturalWidth) {
       const hh = h * 0.72, ww = hh * him.width / him.height;
       const ak = pv.anim > 0 ? Math.sin((0.32 - pv.anim) / 0.32 * Math.PI) : 0;
@@ -635,8 +653,8 @@
     G.kills = 0; G.time = 0; G.ult = 0;
     G.buffSpd = 0; G.debuffs = {};
     G.grid = new Array(16).fill(null);
-    // 첫 영웅 3명 자동 출전 — 시작부터 바로 전투와 스킬 연출이 보이도록
-    [['luna', 5], ['popo', 6], ['momo', 9]].forEach(([type, idx], k) => {
+    // 첫 영웅 4명 자동 출전 (부분 2쌍 — 시작과 동시에 합체 힌트 반짝!)
+    [['luna', 5], ['luna', 6], ['popo', 9], ['momo', 10]].forEach(([type, idx], k) => {
       G.grid[idx] = { type, star: 1, cd: 0.1 + k * 0.14 };
       save.codex[type] = Math.max(save.codex[type] || 0, 1);
     });
@@ -696,6 +714,10 @@
     G.shake = 0; G.flash = 0; G.wallFlash = 0; G.hitstop = 0;
     G.pendingNext = false; G.previewHero = null;
     G.tileAtkAt = {};
+    G.actCd = new Array(16).fill(0);
+    G.angelT = 3.2;
+    G.openingT = 0; G.cpShown = -1;
+    hideBossWarning();
     for (const k in hudCache) delete hudCache[k];
     els.fxLayer.innerHTML = '';
     els.selBar.hidden = true;
@@ -732,6 +754,10 @@
     audio.start();
     G.phase = 'playing';
     startWave();
+    G.openingT = 0.9;      // 첫 10초 쾌감: 시작 직후 별빛 오프닝 폭발
+    G.angelT = Math.min(G.angelT, 2.8);
+    updateCP(true);
+    updateActUI(true);
     if (G.bonusNote) { const bm = G.bonusNote; G.bonusNote = ''; setTimeout(() => { if (G.phase === 'playing' || G.phase === 'prep') toast('🎁 ' + bm, 'gold'); }, 1000); }
     if (window.SBMini && window.SBMini.refresh) window.SBMini.refresh();
   }
@@ -1099,19 +1125,29 @@
     if (star >= 5) s += '<div class="fx-rays"></div>';
     if (star >= 3) s += '<div class="fx-aura"></div>';
     if (star >= 4) s += '<img class="fx-wings" src="assets/deco/deco-wings.png" alt="" draggable="false">';
-    s += `<img class="hero-img" src="${h.img}" alt="${heroName(type)}" draggable="false">`;
+    s += `<img class="hero-img atk-img" src="${heroAtkImg(type)}" alt="" draggable="false">`;
+    s += `<img class="hero-img idle-img" src="${h.img}" alt="${heroName(type)}" draggable="false">`;
     if (star >= 3) s += '<img class="fx-crown" src="assets/deco/deco-crown.png" alt="" draggable="false">';
     return `<div class="hv hv-${type} t${star}" style="--hc:${h.glow}"><div class="hv-sq">${s}</div></div>`;
   }
+  function actCdMax(c) { return Math.max(3.5, 5.6 - ((c && c.star) || 1) * 0.4); }
   let tileCache = [];
   function renderGrid() {
     let html = '';
+    // 합체 가능한 쌍에 반짝 힌트
+    const pairSet = {};
+    for (let i = 0; i < 16; i++) {
+      const a = G.grid[i]; if (!a || a.star >= 5) continue;
+      for (let j = i + 1; j < 16; j++) { const b = G.grid[j]; if (b && b.type === a.type && b.star === a.star) { pairSet[i] = 1; pairSet[j] = 1; } }
+    }
     for (let i = 0; i < 16; i++) {
       const c = G.grid[i];
       if (!c) { html += `<div class="tile empty" data-i="${i}"></div>`; continue; }
       const h = D.HEROES[c.type];
-      html += `<div class="tile occupied t${c.star} hero-${c.type}${G.selected === i ? ' sel' : ''}${G.debuffs[i] > 0 ? ' cursed' : ''}" data-i="${i}" style="--hc:${h.glow}">
+      const cd = Math.max(0, G.actCd[i] || 0), cdm = actCdMax(c), ready = cd <= 0;
+      html += `<div class="tile occupied t${c.star} hero-${c.type}${G.selected === i ? ' sel' : ''}${G.debuffs[i] > 0 ? ' cursed' : ''}${pairSet[i] ? ' merge-hint' : ''}${ready ? ' act-ready' : ''}" data-i="${i}" style="--hc:${h.glow};--cd:${Math.round((1 - cd / cdm) * 100)}%">
         ${tierInnerHTML(c.type, c.star)}
+        <i class="act-ring" aria-hidden="true"></i>
         <span class="wa wa-${c.type}" aria-hidden="true"></span>
         <div class="tile-stars" aria-label="★${c.star}">${starStr(c.star)}</div>
       </div>`;
@@ -1194,6 +1230,8 @@
 
   function handleTap(i) {
     if (G.phase !== 'playing' && G.phase !== 'prep') return;
+    // 영웅 탭 → 해당 영웅의 고유 액티브 스킬 발동(쿨타임이 찼을 때)
+    if (G.grid[i] && G.phase === 'playing' && (G.actCd[i] || 0) <= 0) tryActiveSkill(i);
     if (G.selected < 0) {
       if (!G.grid[i]) return;
       G.selected = i; sfx.select(); renderGrid(); updateSelBar();
@@ -1399,11 +1437,17 @@
     }
   }
 
+  const WEAK_ELEM = { slime: 'fire', goblin: 'thunder', skeleton: 'holy', orc: 'ice', wraith: 'holy', golem: 'ice', lich: 'holy', dragon: 'ice' };
+  const HERO_ELEM = { luna: 'steel', popo: 'wind', momo: 'star', seoli: 'ice', tori: 'fire', ppiyo: 'thunder', nabi: 'steel', kongi: 'poison', gomdol: 'holy', mello: 'sound', tsubaki: 'petal', koko: 'bullet' };
+  let curElem = '';
   function damageEnemy(e, amount, o) {
     if (!e || e.dead) return;
     o = o || {};
     if (e.blinkT > 0) return; // 망령 어둠의 안개 — 잠시 무적
     let dmg = amount;
+    const elem = o.elem || curElem;
+    const weak = !!(elem && WEAK_ELEM[e.kind] === elem && !o.noWeak);
+    if (weak) dmg *= (o.act ? 1.4 : 1.28);
     if (e.isBoss) dmg *= G.mods.bossDmg;
     if (e.variant && D.VARIANTS[e.variant] && D.VARIANTS[e.variant].dmgTaken) dmg *= D.VARIANTS[e.variant].dmgTaken;
     dmg = Math.max(1, Math.round(dmg));
@@ -1411,27 +1455,41 @@
       const ab = Math.min(e.shieldHp, dmg);
       e.shieldHp -= ab; dmg -= ab;
       if (!o.silent && ab > 0) G.texts.push({ x: e.x + rnd(-8, 8), y: e.y - e.size * 1.02, vy: -30, life: 0.6, max: 0.6, text: '🛡 -' + ab, col: '#cfe8ff', size: Math.round(15 * fxK()), crit: false });
-      if (dmg <= 0) { e.flash = Math.max(e.flash, 0.45); addSpark(e.x, e.y - e.size * 0.5, '#bfe6ff', 2); return; }
+      if (dmg <= 0) { e.flash = Math.max(e.flash, 0.6); addSpark(e.x, e.y - e.size * 0.5, '#bfe6ff', 2); return; }
     }
     e.hp -= dmg;
-    e.flash = 1;
+    e.flash = 1; e.flashBig = 0.09;
     const K = fxK();
+    // 타격감: 밀림(knockback) + 짧은 히트스톱 + 치명타/보스 화면 흔들림
+    if (!e.isBoss) { const kb = o.kb != null ? o.kb : (o.crit ? 9 : 4.5); e.kb = Math.max(e.kb || 0, kb); }
+    G.hitstop = Math.max(G.hitstop, o.hitstop != null ? o.hitstop : (o.crit ? 0.042 : 0.028));
+    if (o.crit) G.shake = Math.max(G.shake, e.isBoss ? 4.5 : 2.2);
+    if (o.ult) G.shake = Math.max(G.shake, 7);
     if (!o.silent) {
       const seq = (e._tx = (e._tx || 0) + 1);
-      G.texts.push({ x: e.x + ((seq % 3) - 1) * 16 + rnd(-4, 4), y: e.y - e.size * 1.0 - (seq % 2) * 12 - rnd(0, 4), vy: -44, life: 0.9, max: 0.9, text: (o.crit ? '✦' : '') + dmg, col: o.col || (o.crit ? '#ffe066' : '#ffffff'), size: Math.round((o.crit ? 23 : 18) * K), crit: !!o.crit });
-      if (G.texts.length > 46) G.texts.shift();
+      if (o.ult) {
+        // 궁극기: 대형 부채꼴 숫자 퍼짐
+        const fan = (seq % 7) - 3;
+        G.texts.push({ x: ef0x(e.x) + fan * 20, y: e.y - e.size * 0.9 - Math.abs(fan) * 8, vx: fan * 46, vy: -36, life: 1.15, max: 1.15, text: String(dmg), col: '#ffe066', size: Math.round(34 * K), crit: true, sub: 'ULT!', subCol: '#ff9ee0' });
+      } else if (o.crit) {
+        G.texts.push({ x: e.x + ((seq % 3) - 1) * 14 + rnd(-4, 4), y: e.y - e.size * 1.0 - (seq % 2) * 10 - rnd(0, 4), vy: -52, life: 1.0, max: 1.0, text: String(dmg), col: weak ? '#ffb347' : '#ffe066', size: Math.round(30 * K), crit: true, sub: weak ? 'WEAK! CRIT!' : 'CRIT!', subCol: weak ? '#ff7a3d' : '#fff3c4' });
+      } else {
+        G.texts.push({ x: e.x + ((seq % 3) - 1) * 16 + rnd(-4, 4), y: e.y - e.size * 1.0 - (seq % 2) * 12 - rnd(0, 4), vy: -44, life: 0.85, max: 0.85, text: String(dmg), col: weak ? '#ff9b4d' : (o.col || '#ffffff'), size: Math.round((weak ? 22 : 18) * K), crit: false, sub: weak ? 'WEAK!' : null, subCol: '#ff7a3d' });
+      }
+      if (G.texts.length > 60) G.texts.shift();
     }
     if (o.spark !== false) {
       addSpark(e.x, e.y - e.size * 0.5, o.col || '#ffe9a8', o.crit ? 6 : 3);
       let hitN = 0; if (!o.noHitFx) for (let k = 0; k < G.effects.length; k++) if (G.effects[k].type === 'hit') hitN++;
-      if (G.effects.length < 110 && !o.noHitFx && hitN < 7) pushEffect({ type: 'hit', x: e.x + rnd(-8, 8), y: e.y - e.size * 0.5 + rnd(-9, 9), r: o.crit ? 14 : 8.5, col: o.col || '#ffe9a8', t: 0, dur: 0.24 });
-      if (o.crit) burst(e.x, e.y - e.size * 0.5, [o.col || '#ffe066', '#ffffff', '#ffe066'], 5, false);
+      if (G.effects.length < 130 && !o.noHitFx && hitN < 9) pushEffect({ type: 'hit', x: e.x + rnd(-8, 8), y: e.y - e.size * 0.5 + rnd(-9, 9), r: o.crit ? 17 : 9, col: o.col || '#ffe9a8', t: 0, dur: 0.24 });
+      if (o.crit) burst(e.x, e.y - e.size * 0.5, [o.col || '#ffe066', '#ffffff', '#ffe066'], 6, false);
     }
     if (o.crit) sfx.crit();
     if (G.mods.knock && !e.isBoss) e.y = Math.max(e.size * 0.6, e.y - G.mods.knock);
     if (G.mods.stunChance && !e.isBoss && Math.random() < G.mods.stunChance) e.stunT = Math.max(e.stunT || 0, 0.7);
     if (e.hp <= 0) killEnemy(e, o);
   }
+  function ef0x(x) { return x; }
 
   function killEnemy(e, o) {
     if (e.dead) return;
@@ -1562,6 +1620,9 @@
     void elT.offsetWidth;
     elT.classList.add('atk');
     if (type) elT.classList.add('atk-' + type);
+    // 2프레임 액션: 공격 포즈 유지 후 대기 포즈로 복귀 (반동)
+    clearTimeout(elT._atkTimer);
+    elT._atkTimer = setTimeout(() => { const e2 = tileEl(i); if (e2) { e2.classList.remove('atk'); for (let k = e2.classList.length - 1; k >= 0; k--) { if (e2.classList[k].indexOf('atk-') === 0) e2.classList.remove(e2.classList[k]); } } }, type && (type === 'momo' || type === 'seoli' || type === 'tori' || type === 'mello' || type === 'kongi') ? 420 : 340);
   }
 
   /* ------------------------------------------------------------------ */
@@ -1593,6 +1654,9 @@
       }
       return first;
     };
+    curElem = HERO_ELEM[type] || '';
+    // 무기 휘두름 궤적 아크 + 앞돌진/반동 모션
+    pushEffect({ type: 'swing', x: x0, y: y0 - 8, kind: type, col: D.HEROES[type].color, t: 0, dur: 0.34 });
 
     if (type === 'luna') {
       const t = pickTargets(col, 1)[0]; if (!t) return false;
@@ -1835,7 +1899,9 @@
 
   function updateHeroes(dt) {
     if (G.buffSpd > 0) G.buffSpd = Math.max(0, G.buffSpd - dt);
+    let actDirty = false;
     for (let i = 0; i < 16; i++) {
+      if (G.actCd[i] > 0) { G.actCd[i] = Math.max(0, G.actCd[i] - dt); actDirty = true; }
       const cell = G.grid[i];
       const cursed = !!(G.debuffs[i] > 0);
       if (G.debuffs[i] > 0) { G.debuffs[i] -= dt; if (G.debuffs[i] <= 0) delete G.debuffs[i]; }
@@ -1858,6 +1924,7 @@
         }
       }
     }
+    if (actDirty) updateActUI(false);
   }
 
   function fireUlt() {
@@ -1876,10 +1943,342 @@
       pushEffect({ type: 'ultBeam', x: e.x, y: e.y, t: -0.04 * i, dur: 0.72, size: e.size });
       e.stunT = Math.max(e.stunT || 0, 1.2);
       const dd = 80 + 45 * (G.chapter + 1) + e.maxHp * 0.35;
-      damageEnemy(e, dd, { col: '#ffe066', crit: true });
+      damageEnemy(e, dd, { col: '#ffe066', crit: true, ult: true, elem: 'star', kb: 30, hitstop: 0.04 });
     });
     if (!targets.length) pushEffect({ type: 'ultRing', x: CW / 2, y: CH * 0.5, t: 0, dur: 0.7 });
     updateUltUI();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* ⚡ 액티브(탭) 스킬 — 영웅 12종 전부 다른 연출·궤적·효과           */
+  /* ------------------------------------------------------------------ */
+  function tryActiveSkill(i) {
+    const c = G.grid[i];
+    if (!c) return false;
+    if ((G.actCd[i] || 0) > 0) return false;
+    castActiveSkill(i, c);
+    return true;
+  }
+
+  function castActiveSkill(i, cell) {
+    const type = cell.type, s = cell.star;
+    const st = heroStats(cell);
+    const base = st.dmg * (2.5 + s * 0.55);
+    const col = i % 4, x0 = laneX(col), wy = wallTopY();
+    const crit = Math.random() < (G.mods.crit + 0.15);
+    const dmg = base * (crit ? G.mods.critMult : 1);
+    const def = D.HEROES[type];
+    const colr = def.color;
+    const alive = () => G.enemies.filter((e) => !e.dead && e.spawnT <= 0);
+    curElem = HERO_ELEM[type] || '';
+    G.actCd[i] = actCdMax(cell);
+    G.shake = Math.max(G.shake, 5.5);
+    G.hitstop = Math.max(G.hitstop, 0.032);
+    animTile(i, type);
+    const tile = tileEl(i);
+    if (tile) { tile.classList.remove('act-cast'); void tile.offsetWidth; tile.classList.add('act-cast'); setTimeout(() => { const t2 = tileEl(i); if (t2) t2.classList.remove('act-cast'); }, 520); }
+    // 스킬 이름 팝업
+    G.texts.push({ x: x0, y: wy - 6, vy: -22, life: 0.85, max: 0.85, text: def.skill[lang()] || def.skill.ko, col: colr, size: Math.round(15 * fxK()), crit: false });
+    const aura = (tx, ty, r, mult, opts) => {
+      let n = 0;
+      for (const e of G.enemies) {
+        if (e.dead) continue;
+        const rr = r + e.size * 0.3;
+        if (dist2(e.x, e.y - e.size * 0.42, tx, ty) <= rr * rr) {
+          damageEnemy(e, dmg * (mult || 1), Object.assign({ crit, col: colr, act: true, noHitFx: true }, opts || {})); n++;
+        }
+      }
+      return n;
+    };
+    const column = (mult, opts, halfW) => {
+      let n = 0;
+      for (const e of G.enemies) {
+        if (e.dead || Math.abs(e.x - x0) > (halfW || 60)) continue;
+        damageEnemy(e, dmg * (mult || 1), Object.assign({ crit, col: colr, act: true, noHitFx: true }, opts || {})); n++;
+      }
+      return n;
+    };
+    const sfxActive = () => { try { sfx.crit(); } catch (er) { /* ignore */ } };
+
+    if (type === 'luna') {
+      // 1) 별빛 기사 — 앞으로 튀어나가며 거대한 황금 초승달·십자 검기 파동 + 넉백 충격파
+      const t = pickTargets(col, 1)[0];
+      const fx0 = t ? t.x : x0;
+      pushEffect({ type: 'act_luna', x: fx0, y: wy - 4, dur: 0.66 });
+      burst(fx0, wy * 0.6, ['#ffe066', '#fff6d8', '#ffb347', '#ffffff'], 20, true);
+      const n1 = aura(fx0, wy * 0.58, 108, 1, { kb: 26 });
+      if (!n1) aura(fx0, wy * 0.58, 60, 1, { kb: 26 });
+      G.wallShield = Math.min(18, G.wallShield + 2);
+      sfxActive(); sfx.slash();
+    } else if (type === 'popo') {
+      // 2) 숲속 궁수 — 하늘을 쏘고 떨어지는 에메랄드 5연발 관통 화살비
+      pushEffect({ type: 'act_popo', x: CW / 2, y: wy * 0.62, spread: CW - 16, dur: 0.95 });
+      const list = alive().sort((a, b) => b.y - a.y).slice(0, 12);
+      list.forEach((e, k) => {
+        damageEnemy(e, dmg * (k < 5 ? 0.9 : 0.55), { crit, col: '#a8ff7a', act: true, noHitFx: true, kb: 7, hitstop: 0.018 });
+        addSpark(e.x, e.y - e.size * 0.5, '#c8ffb8', 4);
+      });
+      G.flash = Math.max(G.flash, 0.18);
+      sfx.arrow(); sfxActive();
+    } else if (type === 'momo') {
+      // 3) 별빛 마법사 — 적 위에 보라 마법진이 열리고 거대 별빛 유성 낙하 + 스플래시 폭발
+      const list = alive();
+      let tx = CW / 2, ty = wy * 0.52, best = -1;
+      for (const e of list) { let c = 0; for (const o of list) if (dist2(o.x, o.y, e.x, e.y) < 95 * 95) c++; const sc = c * 100 + (e.isBoss ? 60 : 0) + e.hp / 50; if (sc > best) { best = sc; tx = e.x; ty = e.y - e.size * 0.3; } }
+      if (best < 0) ty = wy * 0.55;
+      const R = 110;
+      pushEffect({ type: 'act_momo', x: tx, y: ty, r: R, dur: 1.0 });
+      pushEffect({
+        type: 'meteor', x: tx, y: ty, r: 40, t: 0, dur: 0.78,
+        onEnd: () => {
+          pushEffect({ type: 'boom', x: tx, y: ty, r: R, t: 0, dur: 0.62 });
+          pushEffect({ type: 'starigil', x: tx, y: ty, r: R * 0.8, t: 0, dur: 0.85 });
+          G.shake = Math.max(G.shake, 11); G.flash = Math.max(G.flash, 0.34);
+          burst(tx, ty, ['#ffd166', '#e2a8ff', '#ff9ee0', '#ffffff', '#b47cff'], 30, true);
+          aura(tx, ty, R, 1, { kb: 14 });
+          sfx.explosion();
+        }
+      });
+      sfxActive();
+    } else if (type === 'seoli') {
+      // 4) 얼음 정령사 — 바닥에서 솟구치는 거대 빙결 크리스탈 가시 + 2.5초 빙결(파란 틴트·속도 50%↓)
+      const cx = CW / 2, cy = wy * 0.56;
+      pushEffect({ type: 'act_seoli', x: cx, y: cy, r: 150, dur: 0.95 });
+      G.flash = Math.max(G.flash, 0.16);
+      let n = 0;
+      for (const e of G.enemies) {
+        if (e.dead || e.y < 6) continue;
+        damageEnemy(e, dmg * (e.isBoss ? 0.85 : 1), { crit, col: '#9fe6ff', act: true, noHitFx: true, kb: 10 });
+        if (!e.dead) { e.slowT = Math.max(e.slowT || 0, 2.5); e.slowAmt = Math.max(e.slowAmt || 0, 0.5); e.freezeT = Math.max(e.freezeT || 0, 2.5); e.stunT = Math.max(e.stunT || 0, 0.35); }
+        n++;
+      }
+      if (!n) addSpark(cx, cy, '#bfe9ff', 8);
+      sfx.ice(); sfxActive();
+    } else if (type === 'tori') {
+      // 5) 불꽃 망치병 — 거대 망치 내려찍기 + 바닥 균열 화염
+      const t = pickTargets(col, 1)[0];
+      const tx = t ? t.x : x0, ty = t ? t.y - t.size * 0.25 : wy * 0.5;
+      pushEffect({ type: 'act_tori', x: tx, y: ty, r: 95, dur: 0.78 });
+      pushEffect({ type: 'quake', x: tx, y: ty, r: 95, t: 0.22, dur: 0.62 });
+      aura(tx, ty, 100, 1, { kb: 18 });
+      G.shake = Math.max(G.shake, 9);
+      sfx.explosion(); sfxActive();
+    } else if (type === 'ppiyo') {
+      // 6) 번개 창술사 — 하늘에서 내리꽂히는 3갈래 가지 번개
+      const list = alive().sort((a, b) => b.y - a.y).slice(0, 3);
+      const strikes = [];
+      for (let k = 0; k < 3; k++) strikes.push(list[k] ? list[k].x : clamp(x0 + (k - 1) * CW * 0.28, 20, CW - 20));
+      pushEffect({ type: 'act_thunder', strikes, y: wy * 0.92, dur: 0.72 });
+      G.flash = Math.max(G.flash, 0.3); G.shake = Math.max(G.shake, 8);
+      for (const e of G.enemies) {
+        if (e.dead) continue;
+        for (let k = 0; k < 3; k++) if (Math.abs(e.x - strikes[k]) < 44 + e.size * 0.25) { damageEnemy(e, dmg * (list[k] === e ? 1 : 0.7), { crit, col: '#fff08a', act: true, noHitFx: true }); break; }
+      }
+      sfx.zap(); sfxActive();
+    } else if (type === 'nabi') {
+      // 7) 어둠 수리검술사 — 5개 수리검 폭풍
+      pushEffect({ type: 'act_nabi', x: x0, y: wy - 4, dur: 0.72 });
+      alive().slice(0, 10).forEach((e) => damageEnemy(e, dmg * 0.8, { crit, col: '#d7bfff', act: true, noHitFx: true, kb: 8 }));
+      sfx.slash(); sfxActive();
+    } else if (type === 'kongi') {
+      // 8) 독안개 연금술사 — 독 유리병 3개 투척 + 독안개 확산
+      pushEffect({ type: 'act_kongi', x: CW / 2, y: wy * 0.52, dur: 0.95 });
+      pushEffect({ type: 'poison', x: CW * 0.32, y: wy * 0.46, r: 78, t: 0.32, dur: 0.95 });
+      pushEffect({ type: 'poison', x: CW * 0.68, y: wy * 0.42, r: 78, t: 0.38, dur: 0.95 });
+      pushEffect({ type: 'poison', x: CW * 0.5, y: wy * 0.6, r: 88, t: 0.44, dur: 0.95 });
+      for (const e of G.enemies) {
+        if (e.dead) continue;
+        damageEnemy(e, dmg * 0.75, { crit, col: '#b8ff9e', act: true, noHitFx: true });
+        if (!e.dead) { e.poisonT = Math.max(e.poisonT || 0, 4.0); e.poisonDps = Math.max(e.poisonDps || 0, dmg * 0.3); }
+      }
+      sfx.pop(); sfxActive();
+    } else if (type === 'gomdol') {
+      // 9) 성광 방패 수호기사 — 황금 방패 밀쳐내기 성광 폭풍 + 성벽 보호막
+      pushEffect({ type: 'act_gomdol', x: CW / 2, y: wy - 6, dur: 0.76 });
+      for (const e of G.enemies) if (!e.dead) damageEnemy(e, dmg * 0.8, { crit, col: '#ffe08a', act: true, noHitFx: true, kb: 40 });
+      G.wallShield = Math.min(s >= 5 ? 26 : 18, G.wallShield + 6);
+      addSpark(CW / 2, wy - 10, '#ffe39a', 10);
+      G.shake = Math.max(G.shake, 8);
+      sfx.wallHit(); sfxActive();
+    } else if (type === 'mello') {
+      // 10) 하프 음유시인 — 음표·음파 폭풍 + 아군 공속 가속
+      pushEffect({ type: 'act_mello', x: CW / 2, y: wy - 6, dur: 0.92 });
+      for (const e of G.enemies) if (!e.dead) damageEnemy(e, dmg * 0.72, { crit, col: '#ffb0d8', act: true, noHitFx: true });
+      G.buffSpd = Math.max(G.buffSpd, 5.0); G.hasteMult = Math.max(G.hasteMult || 1, 1.5);
+      audio.tone({ freq: 659.25, to: 1318.5, dur: 0.3, type: 'triangle', vol: 0.07 });
+      audio.tone({ freq: 783.99, delay: 0.1, dur: 0.3, type: 'triangle', vol: 0.06 });
+      sfxActive();
+    } else if (type === 'tsubaki') {
+      // 11) 벚꽃 검객 — 벚꽃 폭풍 + 일섬
+      pushEffect({ type: 'act_tsubaki', x: CW / 2, y: wy * 0.55, dur: 0.92 });
+      pushEffect({ type: 'sakuflash', x: CW / 2, y: wy * 0.5, r: 120, t: 0.08, dur: 0.5 });
+      for (const e of G.enemies) if (!e.dead) damageEnemy(e, dmg * 0.85, { crit, col: '#ffb0cc', act: true, noHitFx: true, kb: 12 });
+      sfx.slash(); sfxActive();
+    } else if (type === 'koko') {
+      // 12) 기관포 사수 — 황동 총알 탄막 + 총구 화염 + 연기 궤적
+      pushEffect({ type: 'act_koko', x: CW / 2, y: wy - 4, dur: 0.76 });
+      let n = 0;
+      for (const e of G.enemies) {
+        if (e.dead) continue;
+        if (Math.abs(e.x - CW / 2) < CW * 0.32 || n < 5) {
+          damageEnemy(e, dmg * 0.7, { crit, col: '#ffe9a8', act: true, noHitFx: true, kb: 6, hitstop: 0.018 });
+          n++;
+        }
+      }
+      G.shake = Math.max(G.shake, 7);
+      sfx.zap(); sfxActive();
+    }
+    updateActUI(true);
+    return true;
+  }
+
+  function updateActUI(force) {
+    for (let i = 0; i < 16; i++) {
+      const c = G.grid[i]; const t = tileEl(i);
+      if (!c || !t) continue;
+      const cd = Math.max(0, G.actCd[i] || 0), cdm = actCdMax(c);
+      const pct = Math.round((1 - cd / cdm) * 100);
+      if (force || t.dataset.actPct !== String(pct)) {
+        t.dataset.actPct = String(pct);
+        t.style.setProperty('--cd', pct + '%');
+        t.classList.toggle('act-ready', cd <= 0);
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 🕊️ 수호천사 — 우리 편(성벽·용병단)을 지키는 치유 천사                */
+  /* ------------------------------------------------------------------ */
+  function angelLv() { return clamp((save.angel && save.angel.lv) || 1, 1, 16); }
+  function angelPct(lv) { return Math.min(20, 4 + (lv || angelLv())); }
+  function angelCd(lv) { return Math.max(4.0, 8.0 - ((lv || angelLv()) - 1) * 0.35); }
+  function angelUpCost() { const lv = angelLv(); return 80 + lv * 70; }
+  function guardianHeal() {
+    const lv = angelLv(), pct = angelPct(lv);
+    const wy = wallTopY();
+    const before = G.wallHP;
+    const heal = Math.max(1, Math.round(G.wallMax * pct / 100));
+    G.wallHP = Math.min(G.wallMax, G.wallHP + heal);
+    const real = Math.round(G.wallHP - before);
+    G.angelT = angelCd(lv);
+    G.angelBeams = 0.9;
+    // 황금 치유 빛줄기 + 하트·십자가·깃털
+    pushEffect({ type: 'angelBeam', x: CW / 2, y: wy - 6, dur: 0.95 });
+    for (let k = 0; k < 9; k++) {
+      G.parts.push({ x: rnd(CW * 0.2, CW * 0.8), y: wy - 10 - rnd(0, 60), vx: rnd(-12, 12), vy: rnd(-44, -20), g: -10, life: rnd(0.7, 1.2), max: 1.2, size: rnd(3, 5.4), col: ['#8dff9a', '#ffe066', '#b8ffb0', '#fff6c8'][k % 4], shape: k % 3 === 0 ? 'heart' : 'star' });
+    }
+    G.texts.push({ x: CW / 2, y: wy - 34, vy: -24, life: 1.15, max: 1.15, text: '+' + pct + '%' + (real > 0 ? ' (+' + real + ' HP)' : ''), col: '#8dff9a', size: Math.round(24 * fxK()), crit: true, sub: 'HEAL', subCol: '#fff6c8' });
+    try { audio.tone({ freq: 880, to: 1318.5, dur: 0.22, type: 'sine', vol: 0.06 }); audio.tone({ freq: 1318.5, delay: 0.12, dur: 0.28, type: 'sine', vol: 0.05 }); } catch (e) { /* ignore */ }
+    updateHud(true);
+  }
+  function upgradeAngel() {
+    const lv = angelLv();
+    if (lv >= 16) { toast(tr('angelMax')); return false; }
+    const cost = angelUpCost();
+    let paid = false;
+    if ((G.phase === 'playing' || G.phase === 'prep') && G.gold >= cost) { G.gold -= cost; paid = true; }
+    else if ((save.bank.gold || 0) >= cost) { save.bank.gold -= cost; paid = true; }
+    if (!paid) { toast(tr('notEnoughGold')); try { sfx.deny(); } catch (e) { /* ignore */ } return false; }
+    save.angel.lv = lv + 1;
+    persist();
+    if (G.phase === 'playing' || G.phase === 'prep') { updateHud(true); cpPopup(40); }
+    sfx.merge(3);
+    toast(tr('angelUpgraded', { lv: lv + 1, pct: angelPct(lv + 1) }), 'gold');
+    renderAngelSheet();
+    return true;
+  }
+  function renderAngelSheet() {
+    const sheet = el('angelSheet'); if (!sheet) return;
+    const lv = angelLv(), maxed = lv >= 16;
+    el('angelLvBig').textContent = 'Lv.' + lv;
+    el('angelPctBig').textContent = angelPct(lv) + '%';
+    el('angelCdBig').textContent = angelCd(lv).toFixed(1) + 's';
+    const nextPct = maxed ? angelPct(lv) : angelPct(lv + 1);
+    el('angelNextPct').textContent = maxed ? tr('angelMax') : 'Lv.' + (lv + 1) + ' → ' + nextPct + '% · ' + angelCd(lv + 1).toFixed(1) + 's';
+    const btn = el('angelUpBtn');
+    btn.hidden = maxed;
+    if (!maxed) btn.innerHTML = `<span aria-hidden="true">🪙</span> ${angelUpCost()} <span data-i18n="angelUpgrade">${tr('angelUpgrade')}</span>`;
+    el('angelFeathers').textContent = (save.angel.feathers || 0);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 💪 총 전투력(CP) · 첫 10초 오프닝                                  */
+  /* ------------------------------------------------------------------ */
+  function cpValue() {
+    let cp = 100 + (save.stageCleared || 0) * 30 + (angelLv() - 1) * 60;
+    D.HERO_ORDER.forEach((h) => { const mx = save.codex[h] || 0; if (mx > 0) cp += 25 + mx * 18; });
+    if (G.phase !== 'title') {
+      for (let i = 0; i < 16; i++) { const c = G.grid[i]; if (c) cp += 20 + c.star * 34; }
+      cp += Math.round(G.ult * 2);
+      if (G.wallShield > 0) cp += 15;
+    }
+    return Math.round(cp);
+  }
+  function updateCP(force) {
+    const v = cpValue();
+    const num = el('cpNum'); if (!num) return;
+    if (force || v !== G.cpShown) {
+      const prev = G.cpShown;
+      G.cpShown = v;
+      num.textContent = v.toLocaleString('en-US');
+      if (prev >= 0 && v > prev) cpPopup(v - prev);
+      else if (force || prev < 0) { num.textContent = v.toLocaleString('en-US'); }
+    }
+  }
+  let cpRollRaf = 0;
+  function cpPopup(delta) {
+    const pop = el('cpPop'); const num = el('cpNum');
+    if (!pop || !num || delta <= 0) return;
+    const target = cpValue();
+    const from = Math.max(0, target - delta);
+    pop.textContent = '전투력 ▲ +' + delta.toLocaleString('en-US') + '!'; pop.dataset.i18n = '';
+    pop.classList.remove('show'); void pop.offsetWidth; pop.classList.add('show');
+    clearTimeout(cpPopup._t); cpPopup._t = setTimeout(() => pop.classList.remove('show'), 1300);
+    cancelAnimationFrame(cpRollRaf);
+    const t0 = performance.now();
+    const tick = (now) => {
+      const p = Math.min(1, (now - t0) / 620);
+      const v = Math.round(from + (target - from) * (1 - Math.pow(1 - p, 3)));
+      num.textContent = v.toLocaleString('en-US');
+      if (p < 1) cpRollRaf = requestAnimationFrame(tick); else { G.cpShown = target; num.textContent = target.toLocaleString('en-US'); }
+    };
+    cpRollRaf = requestAnimationFrame(tick);
+  }
+  function openingSalvo() {
+    if (G.phase !== 'playing') return;
+    G.shake = Math.max(G.shake, 6); G.flash = Math.max(G.flash, 0.2);
+    pushEffect({ type: 'ultRing', x: CW / 2, y: CH * 0.44, t: 0, dur: 0.8 });
+    pushEffect({ type: 'ultRing', x: CW / 2, y: CH * 0.44, t: 0.14, dur: 0.75 });
+    burst(CW / 2, CH * 0.44, ['#ffe066', '#fff6d8', '#ffd166', '#ffffff'], 18, false);
+    let hit = 0;
+    for (const e of G.enemies) {
+      if (e.dead) continue;
+      const dd = 26 + G.stage * 6 + e.maxHp * 0.25;
+      damageEnemy(e, dd, { crit: true, col: '#ffe066', elem: 'star', hitstop: 0.03 });
+      pushEffect({ type: 'hit', x: e.x, y: e.y - e.size * 0.45, r: 20, col: '#ffe066', t: 0, dur: 0.3 });
+      hit++;
+    }
+    if (!hit) { G.texts.push({ x: CW / 2, y: CH * 0.4, vy: -20, life: 1.0, max: 1.0, text: 'STAGE ' + G.stage + ' START!', col: '#ffe066', size: 24, crit: true }); }
+    try { sfx.ult(); } catch (e) { /* ignore */ }
+    updateHud(true);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 👑 거대 보스 WARNING! 인트로 배너 (1.5초 · 탭 스킵)                */
+  /* ------------------------------------------------------------------ */
+  let bossWarnTimer = 0;
+  function showBossWarning(name) {
+    const w = el('bossWarning'); if (!w) return;
+    el('bossWarnMain').textContent = '⚠ WARNING! ⚠';
+    el('bossWarnSub').textContent = name;
+    w.hidden = false; w.classList.remove('show'); void w.offsetWidth; w.classList.add('show');
+    G.bossWarnT = 1.5;
+    clearTimeout(bossWarnTimer);
+    bossWarnTimer = setTimeout(() => { hideBossWarning(); }, 1500);
+  }
+  function hideBossWarning() {
+    const w = el('bossWarning'); if (!w) return;
+    w.hidden = true; G.bossWarnT = 0; clearTimeout(bossWarnTimer);
   }
 
   /* ------------------------------------------------------------------ */
@@ -1913,9 +2312,10 @@
     let size = def.size * sizeK(), spd = def.spd * si.spdMult, dmg = def.dmg * si.dmgMult, gold = def.gold * si.goldMult;
     let isBoss = false, bossType = null, nameKey = null;
     let lane = Math.floor(Math.random() * 4);
-    if (item.boss === 'final') { isBoss = true; bossType = 'final'; hp *= BOSS_K[si.c] || 8; size *= 1.14; gold = 80 * si.goldMult; dmg *= 0.35; nameKey = def.id; lane = 1 + Math.floor(Math.random() * 2); }
-    else if (item.boss === 'mini') { isBoss = true; bossType = 'mini'; hp *= 2.0; size *= 0.72; gold = 40 * si.goldMult; dmg *= 0.7; nameKey = def.id; lane = 1 + Math.floor(Math.random() * 2); }
-    else if (item.boss === 'elite') { isBoss = true; bossType = 'elite'; hp *= (2.6 + 0.22 * si.c); size *= 1.24; gold *= 3; dmg *= 1.4; nameKey = ['elite', 'elite2', 'elite3'][si.c % 3]; }
+    if (item.boss === 'final') { isBoss = true; bossType = 'final'; hp *= BOSS_K[si.c] || 8; size *= 1.38; gold = 80 * si.goldMult; dmg *= 0.35; nameKey = def.id; lane = 1 + Math.floor(Math.random() * 2); }
+    else if (item.boss === 'mini') { isBoss = true; bossType = 'mini'; hp *= 2.0; size *= 1.02; gold = 40 * si.goldMult; dmg *= 0.7; nameKey = def.id; lane = 1 + Math.floor(Math.random() * 2); }
+    else if (item.boss === 'elite') { isBoss = true; bossType = 'elite'; hp *= (2.6 + 0.22 * si.c); size *= 1.28; gold *= 3; dmg *= 1.4; nameKey = ['elite', 'elite2', 'elite3'][si.c % 3]; }
+    if (isBoss) size = Math.min(size, wallTopY() - 70); // 화면을 꽉 채우는 거대 보스 (상한)
     // 변이 엘리트 (일반 몬스터만, STAGE 3+ 부터 점점 자주)
     let variant = null;
     if (!isBoss && G.stage >= 3 && !item.noVariant) {
@@ -1927,7 +2327,7 @@
       }
     }
     // y는 적의 발끝 좌표(스프라이트는 [y-size, y]). 화면 맨 위 밖이 아니라 상단 전장 안에 등장시킨다.
-    const spawnY = Math.min(size * 0.95 + 34, wallTopY() * (isBoss ? 0.5 : 0.64));
+    const spawnY = isBoss ? Math.min(size + 12, wallTopY() - 14) : Math.min(size * 0.95 + 34, wallTopY() * 0.64);
     const e = {
       uid: G.uid++, kind: item.kind, lane, x: laneX(lane) + (isBoss ? 0 : rnd(-9, 9)), y: spawnY,
       hp, maxHp: hp, spd, dmg, size, gold, isBoss, bossType, nameKey, variant,
@@ -1940,9 +2340,14 @@
     pushEffect({ type: 'spawn', x: e.x, y: spawnY, r: size * 0.66, t: 0, dur: 0.5 });
     if (isBoss) {
       const nm = bossName(nameKey) + (bossType === 'mini' ? ' (mini)' : '');
-      showBanner('⚠ ' + nm + ' · ' + tr('bossIncoming') + ' ⚠', 1.25, 'boss');
+      if (bossType === 'final') {
+        showBossWarning(nm);
+        showBanner('👑 ' + nm + ' · ' + tr('bossIncoming') + ' 👑', 1.5, 'boss');
+      } else {
+        showBanner('⚠ ' + nm + ' · ' + tr('bossIncoming') + ' ⚠', 1.25, 'boss');
+      }
       sfx.bossHorn();
-      G.shake = Math.max(G.shake, 5);
+      G.shake = Math.max(G.shake, 7);
     }
   }
 
@@ -2074,6 +2479,14 @@
     G.shake = Math.max(0, G.shake - dt * 22);
     G.flash = Math.max(0, G.flash - dt * 2.6);
     G.wallFlash = Math.max(0, G.wallFlash - dt * 3);
+    if (G.bossWarnT > 0) { G.bossWarnT -= dt; if (G.bossWarnT <= 0) hideBossWarning(); }
+    // 🕊️ 수호천사 — 주기적으로 아군 성벽·용병단 체력 회복 (70% 이하이면 우선 발동)
+    if (G.phase === 'playing') {
+      G.angelT -= dt;
+      if (G.angelT <= 0) guardianHeal();
+      else if (G.wallHP / G.wallMax <= 0.7 && G.angelT > 0.7) G.angelT = 0.7;
+    }
+    if (G.openingT > 0) { G.openingT -= dt; if (G.openingT <= 0) openingSalvo(); }
 
     if (G.phase === 'playing' && G.spawnQueue.length) {
       const head = G.spawnQueue[0];
@@ -2115,6 +2528,9 @@
     const wy = wallTopY();
     for (const e of G.enemies) {
       if (e.flash > 0) e.flash = Math.max(0, e.flash - dt * 7);
+      if (e.flashBig > 0) e.flashBig = Math.max(0, e.flashBig - dt);
+      if (e.kb > 0) e.kb = Math.max(0, e.kb - dt * 46);
+      if (e.freezeT > 0) e.freezeT = Math.max(0, e.freezeT - dt);
       if (e.bump > 0) e.bump -= dt;
       if (e.spawnT > 0) { e.spawnT = Math.max(0, e.spawnT - dt); continue; }
       if (e.enrageT > 0) e.enrageT = Math.max(0, e.enrageT - dt);
@@ -2208,7 +2624,7 @@
     if (G.parts.length > 150) G.parts.splice(0, G.parts.length - 150);
   }
   function updateTexts(dt) {
-    for (const t of G.texts) { t.life -= dt; t.y += t.vy * dt; t.vy *= 0.94; if (t.y < 28) t.y = 28; }
+    for (const t of G.texts) { t.life -= dt; t.x += (t.vx || 0) * dt; t.y += t.vy * dt; t.vy *= 0.94; if (t.y < 28) t.y = 28; }
     if (G.texts.length && G.texts[0].life <= 0) G.texts = G.texts.filter((t) => t.life > 0);
   }
 
@@ -2411,11 +2827,16 @@
     ctx.beginPath(); ctx.ellipse(e.x, Math.min(e.y, wallTopY()) - 1, w * 0.32 * sc, Math.max(3, w * 0.09 * sc), 0, 0, 6.283); ctx.fill();
     ctx.restore();
     ctx.save();
-    ctx.translate(cx, cy);
+    ctx.translate(cx, cy - (e.kb || 0));
     if (e.blinkT > 0) ctx.globalAlpha = 0.28;
     if (e.bump > 0) { const k = Math.sin((0.22 - e.bump) / 0.22 * Math.PI); ctx.translate(0, k * 4); ctx.scale(1 + k * 0.04, 1 - k * 0.04); }
     ctx.scale(sc, sc);
+    if (e.flashBig > 0) { ctx.translate(rnd(-2.5, 2.5), rnd(-2.5, 2.5)); ctx.scale(1.07, 0.95); }
     ctx.drawImage(im, -w / 2, -h / 2, w, h);
+    if (e.freezeT > 0) {
+      const fi = tintedSprite(def.img, '#7fe6ff');
+      if (fi) { ctx.save(); ctx.globalAlpha = 0.58; ctx.drawImage(fi, -w / 2, -h / 2, w, h); ctx.restore(); }
+    }
     if (v) {
       const ti = tintedSprite(def.img, v.tint);
       if (ti) { ctx.save(); ctx.globalAlpha = 0.52; ctx.drawImage(ti, -w / 2, -h / 2, w, h); ctx.restore(); }
@@ -2426,7 +2847,7 @@
     }
     if (e.flash > 0) {
       const wi = tintedSprite(def.img, '#ffffff');
-      if (wi) { ctx.save(); ctx.globalAlpha = Math.min(0.5, e.flash * 0.8); ctx.drawImage(wi, -w / 2, -h / 2, w, h); ctx.restore(); }
+      if (wi) { ctx.save(); const fa = e.isBoss ? Math.min(0.5, e.flash * 0.55) : (e.flashBig > 0 ? Math.min(0.9, e.flash * 0.95) : Math.min(0.6, e.flash * 0.8)); ctx.globalAlpha = fa; ctx.drawImage(wi, -w / 2, -h / 2, w, h); ctx.restore(); }
     }
     // 뼈 방패 보호막
     if (e.shieldHp > 0) {
@@ -2521,6 +2942,7 @@
   const RAINBOW = ['#ff9ecb', '#ffd166', '#a8f08a', '#8fe6ff', '#b58cff'];
 
   function fxSkill(ctx, ef, t, K, wallY) {
+    if (window.SBProj && window.SBProj.fx(ctx, ef, t, K, wallY)) return;
     if (ef.t < 0) return;
     const p = clamp(ef.t / ef.dur, 0, 1);
     const q = 1 - p;
@@ -3112,6 +3534,7 @@
   function drawEffect(ctx, ef, t) {
     const p = clamp(ef.t / ef.dur, 0, 1);
     const K = fxK();
+    if (window.SBProj && window.SBProj.fx(ctx, ef, t, K, wallTopY())) return;
     if (SKILL_FX[ef.type]) { fxSkill(ctx, ef, t, K, wallTopY()); return; }
     if (ef.type === 'hit') {
       const r = (ef.r || 13) * K * (0.5 + 0.85 * easeOut(p));
@@ -3140,6 +3563,22 @@
       const g = ctx.createLinearGradient(0, -r * 1.5, 0, r * 0.6);
       g.addColorStop(0, 'rgba(200,160,255,0)'); g.addColorStop(1, 'rgba(225,195,255,.95)');
       ctx.fillStyle = g; ctx.fillRect(-r * 0.5, -r * 1.5, r, r * 2.1);
+      ctx.restore();
+    } else if (ef.type === 'angelBeam') {
+      // 🕊️ 수호천사 황금 치유 빛줄기 + 하트·십자가·깃털
+      const q = 1 - p, x = ef.x, y = ef.y, eo = 1 - (1 - p) * (1 - p);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createLinearGradient(0, y - 200, 0, y + 14);
+      g.addColorStop(0, 'rgba(255,246,200,0)'); g.addColorStop(0.45, `rgba(255,236,150,${0.26 * q})`); g.addColorStop(1, `rgba(255,250,220,${0.55 * q})`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 26 * K * (0.4 + 0.6 * p), y - 210); ctx.lineTo(x + 26 * K * (0.4 + 0.6 * p), y - 210); ctx.lineTo(x + 50 * K * (0.5 + 0.5 * p), y + 12); ctx.lineTo(x - 50 * K * (0.5 + 0.5 * p), y + 12); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#fff6c8'; ctx.lineWidth = 2.4; ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.ellipse(x, y + 8, 60 * K * (0.4 + 0.6 * eo), 15 * K * (0.4 + 0.6 * eo), 0, 0, 6.283); ctx.stroke();
+      // 십자가 싱글
+      ctx.globalAlpha = q; ctx.fillStyle = '#fff6c8';
+      for (let k = 0; k < 4; k++) {
+        const cx = x + (k - 1.5) * 34 * K + Math.sin(p * 6 + k) * 8, cy = y - 30 - ((p * 90 + k * 34) % 94);
+        ctx.fillRect(cx - 2.4, cy - 9, 4.8, 18); ctx.fillRect(cx - 7, cy - 3.5, 14, 4.8);
+      }
       ctx.restore();
     } else if (ef.type === 'boom') {
       const R = (ef.r || 70) * K;
@@ -3371,6 +3810,10 @@
         ctx.beginPath();
         for (let k = 0; k < 8; k++) { const ang = k * Math.PI / 4, rr = k % 2 === 0 ? r : r * 0.4; if (k === 0) ctx.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr); else ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); }
         ctx.closePath(); ctx.fill();
+      } else if (p.shape === 'heart') {
+        ctx.translate(p.x, p.y); ctx.rotate(Math.sin(p.life * 5) * 0.3);
+        const s = p.size * 1.5;
+        ctx.beginPath(); ctx.moveTo(0, s * 0.9); ctx.bezierCurveTo(-s * 1.3, s * 0.1, -s * 0.6, -s * 0.9, 0, -s * 0.3); ctx.bezierCurveTo(s * 0.6, -s * 0.9, s * 1.3, s * 0.1, 0, s * 0.9); ctx.closePath(); ctx.fill();
       } else {
         ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.283); ctx.fill();
       }
@@ -3403,6 +3846,16 @@
       ctx.lineWidth = Math.max(4, tx.size * 0.28); ctx.strokeStyle = 'rgba(10,6,34,.92)';
       if (tx.crit) { ctx.shadowColor = tx.col; ctx.shadowBlur = 10; }
       ctx.strokeText(tx.text, 0, 0); ctx.fillStyle = tx.col; ctx.fillText(tx.text, 0, 0);
+      if (tx.sub) {
+        // CRIT! / WEAK! / ULT! 라벨 — 숫자 위에 작게 기울여 팝
+        const ss = Math.max(0.72, Math.min(1.15, 15 / Math.max(12, tx.size * 0.62)));
+        ctx.font = `900 ${Math.round(tx.size * 0.56)}px 'SBBlack', 'SBJua', sans-serif`;
+        ctx.lineWidth = Math.max(3.2, tx.size * 0.2);
+        ctx.strokeStyle = 'rgba(10,6,34,.95)';
+        ctx.save(); ctx.translate(0, -tx.size * 0.86); ctx.rotate(-0.09); ctx.scale(ss, ss);
+        ctx.strokeText(tx.sub, 0, 0); ctx.fillStyle = tx.subCol || '#fff3c4'; ctx.fillText(tx.sub, 0, 0);
+        ctx.restore();
+      }
       ctx.restore();
     }
   }
@@ -3474,6 +3927,8 @@
     if (G.phase === 'blessing' && !els.blessingOverlay.hidden) offerBlessing();
     if (G.phase === 'prep') updatePrepUI();
     if (window.SBMini && window.SBMini.refresh) window.SBMini.refresh();
+    const cl = el('cpLbl'); if (cl) cl.textContent = tr('cpLabel');
+    const sp = document.querySelector('#startBtn [data-i18n="startBtn"]'); if (sp) sp.textContent = tr('startBtn');
   }
   let openHeroId = null;
   function setLang(l) {
@@ -3571,6 +4026,18 @@
     els.clearRetryBtn.addEventListener('click', () => startStage(G.stage));
     els.clearTitleBtn.addEventListener('click', toTitle);
     els.unlockOkBtn.addEventListener('click', confirmUnlock);
+    // WARNING! 보스 배너 — 탭/클릭으로 스킵, 1.5초 자동 종료
+    const bw = el('bossWarning');
+    if (bw) { bw.addEventListener('click', hideBossWarning); bw.addEventListener('pointerdown', (e) => { e.preventDefault(); hideBossWarning(); }); }
+    // 🕊️ 수호천사 버튼 → 미니 시트
+    const ab = el('angelBtn');
+    if (ab) ab.addEventListener('click', () => { renderAngelSheet(); el('angelSheet').hidden = false; try { audio.select(); } catch (e) { /* ignore */ } });
+    const ac = el('angelClose');
+    if (ac) ac.addEventListener('click', () => { el('angelSheet').hidden = true; });
+    const au = el('angelUpBtn');
+    if (au) au.addEventListener('click', upgradeAngel);
+    const asheet = el('angelSheet');
+    if (asheet) asheet.addEventListener('click', (e) => { if (e.target === asheet) asheet.hidden = true; });
 
     // grid pointer events
     els.grid.addEventListener('pointerdown', onGridDown);
@@ -3632,6 +4099,10 @@
     addTicket(n) { save.bank.tickets = Math.max(0, (save.bank.tickets || 0) + Math.floor(n)); persist(); },
     addBuff(k, n) { save.bank.buffs[k] = Math.max(0, (save.bank.buffs[k] || 0) + n); persist(); },
     addFrame() { save.bank.frames = (save.bank.frames || 0) + 1; persist(); },
+    addFeather(n) { save.angel.feathers = Math.max(0, (save.angel.feathers || 0) + Math.floor(n || 1)); persist(); },
+    setFreeHero(type) { if (D.HEROES[type] && heroUnlocked(type)) { save.bank.freeHero = type; persist(); return true; } return false; },
+    unlockedHeroList() { return unlockedHeroes(); },
+    heroAtkImg,
     heroUnlocked,
     unlockedHeroes,
     codexMax(type) { return save.codex[type] || 0; },
@@ -3660,6 +4131,7 @@
         canvas: { w: CW, h: CH, wallY: WALL_Y, dpr: DPR },
         enemyList: G.enemies.map((e) => ({ kind: e.kind, x: Math.round(e.x), y: Math.round(e.y), size: Math.round(e.size), hp: Math.round(e.hp), maxHp: Math.round(e.maxHp), boss: e.isBoss ? e.bossType : null, variant: e.variant || null, cast: e.cast ? e.cast.skill : null, shield: Math.round(e.shieldHp || 0), enrage: Math.round((e.enrageT || 0) * 10) / 10 })),
         fx: G.effects.map((e) => e.type), texts: G.texts.length,
+        cp: cpValue(), angelLv: angelLv(), angelPct: angelPct(), angelT: Math.round(G.angelT * 10) / 10, actCd: G.actCd.map((v) => Math.round(v * 10) / 10), hitstop: G.hitstop, effectsFull: G.effects.map((e) => ({ type: e.type, t: Math.round(e.t * 100) / 100, dur: e.dur })),
         debuffs: Object.assign({}, G.debuffs), buffSpd: Math.round(G.buffSpd * 10) / 10,
         mods: { atk: G.mods.atk, atkspeed: G.mods.atkspeed, crit: G.mods.crit, bolt: G.mods.bolt, stacks: Object.assign({}, G.mods.stacks) }
       };
@@ -3687,6 +4159,14 @@
         return true;
       },
       hideTexts() { G.texts = []; },
+      castActive(i) { return tryActiveSkill(i); },
+      setActCd(i, v) { G.actCd[i] = v; updateActUI(true); },
+      healNow() { guardianHeal(); },
+      setAngelLv(n) { save.angel.lv = clamp(n | 0, 1, 16); persist(); updateHud(true); },
+      upgradeAngel() { return upgradeAngel(); },
+      openingNow() { openingSalvo(); },
+      setWallPct(p) { G.wallHP = Math.round(G.wallMax * p); updateHud(true); },
+      warnBoss() { const b = G.enemies.find((e) => e.isBoss); showBossWarning(b ? bossName(b.nameKey) : 'BOSS'); },
       skipPrep() { if (G.phase === 'prep') { G.prepT = 0; startWave(); } },
       setTimeScale(x) { G.timeScale = x; },
       fillUlt() { G.ult = 100; updateUltUI(); },
@@ -3736,6 +4216,7 @@
     syncAudioButtons();
     bindEvents();
     if (window.SBMini && window.SBMini.init) window.SBMini.init(bridge);
+    if (window.SBSummon && window.SBSummon.init) window.SBSummon.init(bridge);
     applyI18n();
     updateTitleUI();
     // loading → title

@@ -1,6 +1,6 @@
 /* 별빛 용병단 — 서비스 워커: 게임 껍데기·스프라이트·배경·BGM을 캐시해 오프라인에서도 열린다.
    모든 기록은 이 기기의 브라우저(localStorage)에만 저장되고 서버로 보내지 않는다. */
-const CACHE = 'starlight-brigade-v3';
+const CACHE = 'starlight-brigade-v4';
 const FILES = [
   './',
   './index.html',
@@ -10,7 +10,10 @@ const FILES = [
   './js/data.js',
   './js/i18n.js',
   './js/audio.js',
+  './js/projectiles.js',
+  './js/net.js',
   './js/mini.js',
+  './js/summon.js',
   './js/game.js',
   './assets/bgm-starlight.mp3',
   './assets/icon-192.png',
@@ -37,6 +40,18 @@ const FILES = [
   './assets/heroes/mello.png',
   './assets/heroes/tsubaki.png',
   './assets/heroes/koko.png',
+  './assets/heroes/luna_atk.png',
+  './assets/heroes/popo_atk.png',
+  './assets/heroes/momo_atk.png',
+  './assets/heroes/seoli_atk.png',
+  './assets/heroes/tori_atk.png',
+  './assets/heroes/ppiyo_atk.png',
+  './assets/heroes/nabi_atk.png',
+  './assets/heroes/kongi_atk.png',
+  './assets/heroes/gomdol_atk.png',
+  './assets/heroes/mello_atk.png',
+  './assets/heroes/tsubaki_atk.png',
+  './assets/heroes/koko_atk.png',
   './assets/monsters/slime.png',
   './assets/monsters/goblin.png',
   './assets/monsters/skeleton.png',
