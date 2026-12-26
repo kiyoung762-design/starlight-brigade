@@ -82,15 +82,16 @@
   const HEROWEIGHT = { luna: 1, popo: 1, momo: 1, seoli: 1 };
 
   // monsters: hp base at wave 1 / chapter 1; spd px/s; dmg = wall damage per hit; size = draw height px
+  // spd: 상단 전장에 등장한 뒤 성벽까지 5~8초 안에 도착하도록 상향 (기존 19~41px/s → 32~60px/s)
   const MONSTERS = {
-    slime: { id: 'slime', img: 'assets/monsters/slime.png', hp: 34, spd: 27, dmg: 3, size: 50, gold: 3, atkCd: 0.9 },
-    goblin: { id: 'goblin', img: 'assets/monsters/goblin.png', hp: 46, spd: 34, dmg: 4, size: 60, gold: 4, atkCd: 0.9 },
-    skeleton: { id: 'skeleton', img: 'assets/monsters/skeleton.png', hp: 60, spd: 29, dmg: 5, size: 60, gold: 5, atkCd: 1.0 },
-    orc: { id: 'orc', img: 'assets/monsters/orc.png', hp: 86, spd: 22, dmg: 7, size: 68, gold: 6, atkCd: 1.1 },
-    wraith: { id: 'wraith', img: 'assets/monsters/wraith.png', hp: 66, spd: 41, dmg: 5, size: 58, gold: 5, atkCd: 0.9 },
-    golem: { id: 'golem', img: 'assets/monsters/golem.png', hp: 420, spd: 19, dmg: 14, size: 122, gold: 60, atkCd: 1.4, boss: true },
-    lich: { id: 'lich', img: 'assets/monsters/lich.png', hp: 420, spd: 20, dmg: 14, size: 126, gold: 60, atkCd: 1.4, boss: true },
-    dragon: { id: 'dragon', img: 'assets/monsters/dragon.png', hp: 420, spd: 22, dmg: 15, size: 128, gold: 60, atkCd: 1.4, boss: true }
+    slime: { id: 'slime', img: 'assets/monsters/slime.png', hp: 34, spd: 42, dmg: 3, size: 50, gold: 3, atkCd: 0.9 },
+    goblin: { id: 'goblin', img: 'assets/monsters/goblin.png', hp: 46, spd: 52, dmg: 4, size: 60, gold: 4, atkCd: 0.9 },
+    skeleton: { id: 'skeleton', img: 'assets/monsters/skeleton.png', hp: 60, spd: 46, dmg: 5, size: 60, gold: 5, atkCd: 1.0 },
+    orc: { id: 'orc', img: 'assets/monsters/orc.png', hp: 86, spd: 36, dmg: 7, size: 68, gold: 6, atkCd: 1.1 },
+    wraith: { id: 'wraith', img: 'assets/monsters/wraith.png', hp: 66, spd: 60, dmg: 5, size: 58, gold: 5, atkCd: 0.9 },
+    golem: { id: 'golem', img: 'assets/monsters/golem.png', hp: 420, spd: 32, dmg: 14, size: 122, gold: 60, atkCd: 1.4, boss: true },
+    lich: { id: 'lich', img: 'assets/monsters/lich.png', hp: 420, spd: 34, dmg: 14, size: 126, gold: 60, atkCd: 1.4, boss: true },
+    dragon: { id: 'dragon', img: 'assets/monsters/dragon.png', hp: 420, spd: 36, dmg: 15, size: 128, gold: 60, atkCd: 1.4, boss: true }
   };
 
   // name plates for bosses/mini-boss

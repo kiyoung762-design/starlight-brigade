@@ -53,7 +53,7 @@ img { -webkit-user-drag: none; }
   flex-direction: column;
   overflow: hidden;
   background: #0a0824;
-  --tile: min(calc((min(100vw, 420px) - 35px) / 4), calc((100dvh - 350px) / 4));
+  --tile: min(calc((min(100vw, 420px) - 35px) / 4), calc((100dvh - 350px) / 4), 78px);
 }
 @media (min-width: 560px) and (min-height: 700px) {
   body { padding: 12px; }
