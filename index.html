@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
   <title>⚔️ 별빛 용병단 — STARLIGHT BRIGADE | DAONSOFT</title>
-  <meta name="description" content="별빛 용병단(STARLIGHT BRIGADE) — 귀여운 SD 판타지 영웅 4종을 합체해 별빛 성벽을 지키는 머지 + 로그라이크 타워 디펜스! 100% 무료 · 광고 0 · 가입 0. © DAONSOFT">
+  <meta name="description" content="별빛 용병단(STARLIGHT BRIGADE) — 귀여운 SD 판타지 영웅 12종을 합체해 별빛 성벽을 지키는 100단계 머지 + 로그라이크 타워 디펜스! 미니게임 & 이벤트 허브 · 100% 무료 · 광고 0 · 가입 0. © DAONSOFT">
   <meta name="theme-color" content="#0b0a24">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,25 +12,26 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="DAONSOFT">
   <meta property="og:title" content="⚔️ 별빛 용병단 — STARLIGHT BRIGADE">
-  <meta property="og:description" content="귀여운 영웅을 합체해 별빛 성벽을 지켜라! 머지 + 로그라이크 타워 디펜스 · 100% 무료 · 광고 0 · 가입 0">
+  <meta property="og:description" content="귀여운 영웅 12종을 합체해 별빛 성벽을 지켜라! 100단계 머지 + 로그라이크 타워 디펜스 · 100% 무료 · 광고 0 · 가입 0">
   <meta property="og:url" content="https://kiyoung762-design.github.io/starlight-brigade/">
   <meta property="og:image" content="https://kiyoung762-design.github.io/starlight-brigade/assets/og-starlight.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="⚔️ 별빛 용병단 — STARLIGHT BRIGADE">
-  <meta name="twitter:description" content="귀여운 영웅을 합체해 별빛 성벽을 지켜라! 머지 + 로그라이크 타워 디펜스">
+  <meta name="twitter:description" content="귀여운 영웅 12종을 합체해 별빛 성벽을 지켜라! 100단계 머지 + 로그라이크 타워 디펜스">
   <meta name="twitter:image" content="https://kiyoung762-design.github.io/starlight-brigade/assets/og-starlight.jpg">
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
   <link rel="preload" as="image" href="assets/bg/ch1.jpg">
-  <link rel="stylesheet" href="styles.css?v=2">
-  <script src="js/data.js?v=2" defer></script>
-  <script src="js/i18n.js?v=2" defer></script>
-  <script src="js/audio.js?v=2" defer></script>
-  <script src="js/game.js?v=2" defer></script>
+  <link rel="stylesheet" href="styles.css?v=3">
+  <script src="js/data.js?v=3" defer></script>
+  <script src="js/i18n.js?v=3" defer></script>
+  <script src="js/audio.js?v=3" defer></script>
+  <script src="js/mini.js?v=3" defer></script>
+  <script src="js/game.js?v=3" defer></script>
 </head>
 <body>
   <div class="app mode-title" id="app">
@@ -38,8 +39,8 @@
     <!-- ===== 상단 HUD ===== -->
     <header class="hud" id="hud">
       <div class="hud-row hud-top">
-        <div class="chap-chip"><span class="chap-num" id="chapNum">1장</span><span class="chap-name" id="chapName">별빛 숲</span></div>
-        <div class="wave-chip"><span class="wave-label">WAVE</span><span id="waveNum">1</span><span class="wave-max">/10</span></div>
+        <div class="chap-chip"><span class="chap-num" id="chapNum">1구역</span><span class="chap-name" id="chapName">별빛 숲</span></div>
+        <div class="wave-chip"><span class="wave-label">STAGE</span><span id="stageNum">1</span><span class="wave-max">/100</span></div>
         <div class="gold-chip"><span class="gold-ico" aria-hidden="true">🪙</span><span id="goldNum">40</span></div>
         <button type="button" id="bgmBtn" class="icon-btn" aria-pressed="true" title="BGM"><span aria-hidden="true">🎵</span></button>
         <button type="button" id="sfxBtn" class="icon-btn" aria-pressed="true" title="SFX"><span aria-hidden="true">🔊</span></button>
@@ -51,6 +52,14 @@
         <span class="enemy-left" id="enemyLeft">남은 적 0</span>
       </div>
     </header>
+
+    <!-- ===== 미니게임 · 이벤트 컴팩트 바 ===== -->
+    <div class="mini-strip" id="miniStrip">
+      <span class="gem-chip" title="별빛 보석"><span aria-hidden="true">💎</span><span id="gemNum">0</span></span>
+      <span class="bank-chip" title="보관 골드"><span aria-hidden="true">🪙</span><span id="bankGoldNum">0</span></span>
+      <button type="button" id="miniBtn" class="mini-tab mini-tab-arena"><span aria-hidden="true">🎮</span><span data-i18n="miniGame">미니게임</span><i class="reddot" id="miniDot" hidden></i></button>
+      <button type="button" id="eventBtn" class="mini-tab mini-tab-event"><span aria-hidden="true">🎁</span><span data-i18n="eventTab">이벤트</span><i class="reddot" id="eventDot" hidden></i></button>
+    </div>
 
     <!-- ===== 전투 영역 ===== -->
     <section class="stage" id="stage">
@@ -127,16 +136,27 @@
 
       <div class="title-feats">
         <span class="feat" data-i18n="feat1">드래그 합체</span>
-        <span class="feat" data-i18n="feat2">귀여운 영웅 4종</span>
+        <span class="feat" data-i18n="feat2">귀여운 영웅 12종</span>
         <span class="feat" data-i18n="feat3">별빛 축복 3택1</span>
-        <span class="feat" data-i18n="feat4">웨이브 보스</span>
+        <span class="feat" data-i18n="feat4">100단계 대장정</span>
       </div>
 
       <div class="title-bottom">
-        <button type="button" id="startBtn" class="btn-start"><span class="start-arrow" aria-hidden="true">▶</span><span data-i18n="start">모험 시작</span></button>
+        <div class="title-progress" id="titleProgress">
+          <div class="tp-row">
+            <span class="tp-stage" id="titleStageText">STAGE 1/100</span>
+            <span class="tp-title-badge" id="titleTitleBadge" hidden></span>
+          </div>
+          <div class="tp-bar"><i id="titleStageFill"></i></div>
+        </div>
+        <button type="button" id="startBtn" class="btn-start"><span class="start-arrow" aria-hidden="true">▶</span><span data-i18n="continueBtn">이어하기</span><span class="start-stage" id="startStageLabel">STAGE 1</span></button>
         <div class="title-row2">
-          <button type="button" id="chapterBtn" class="btn-ghost2" data-i18n="chapterSelect">챕터 선택</button>
+          <button type="button" id="stageBtn" class="btn-ghost2" data-i18n="stageSelect">스테이지 선택</button>
           <button type="button" id="codexBtn" class="btn-ghost2" data-i18n="codex">영웅 도감</button>
+        </div>
+        <div class="title-row2 title-mini-row">
+          <button type="button" id="miniBtnTitle" class="btn-mini-t"><span aria-hidden="true">🎮</span><span data-i18n="miniGame">미니게임</span><i class="reddot" id="miniDotTitle" hidden></i></button>
+          <button type="button" id="eventBtnTitle" class="btn-event-t"><span aria-hidden="true">🎁</span><span data-i18n="eventTab">이벤트</span><i class="reddot" id="eventDotTitle" hidden></i></button>
         </div>
         <div class="title-row3">
           <div class="lang-switch" role="group" aria-label="Language">
@@ -151,13 +171,19 @@
       </div>
     </section>
 
-    <!-- ===== 챕터 선택 ===== -->
-    <section class="overlay panel-overlay" id="chapterOverlay" hidden>
+    <!-- ===== 스테이지 선택 ===== -->
+    <section class="overlay panel-overlay" id="stageOverlay" hidden>
       <div class="panel-head">
-        <h2 data-i18n="chapterSelect">챕터 선택</h2>
-        <button type="button" class="close-btn" id="chapterClose" aria-label="Close">✕</button>
+        <h2 data-i18n="stageSelect">스테이지 선택</h2>
+        <button type="button" class="close-btn" id="stageClose" aria-label="Close">✕</button>
       </div>
-      <div class="chapter-list" id="chapterList"></div>
+      <div class="stage-scroll" id="stageScroll">
+        <div class="stage-progress-box">
+          <div class="sp-row"><span id="stageProgressText">STAGE 1/100</span><span class="sp-titles" id="stageTitles"></span></div>
+          <div class="tp-bar"><i id="stageProgressFill"></i></div>
+        </div>
+        <div class="stage-list" id="stageList"></div>
+      </div>
     </section>
 
     <!-- ===== 영웅 도감 ===== -->
@@ -170,10 +196,6 @@
         <p class="codex-progress" id="codexProgress"></p>
         <p class="codex-hint" data-i18n="hintCodex">영웅을 탭하면 ★1~★5 진화 모습과 스킬을 볼 수 있어요</p>
         <div class="codex-grid" id="codexGrid"></div>
-        <div class="season2">
-          <div class="s2-head"><h3 data-i18n="season2Title">시즌 2 예고</h3><span class="s2-sub" data-i18n="season2Sub">새로운 동료가 찾아옵니다</span></div>
-          <div class="s2-row" id="s2Row"></div>
-        </div>
       </div>
       <div class="hero-detail" id="heroDetail" hidden></div>
     </section>
@@ -207,16 +229,15 @@
     <!-- ===== 성벽 붕괴 (게임오버) ===== -->
     <section class="overlay modal-overlay" id="gameoverOverlay" hidden>
       <div class="modal-panel result-panel" role="dialog" aria-modal="true">
-        <div class="new-record" id="newRecordBadge" hidden data-i18n="newRecord">NEW RECORD!</div>
-        <h2 class="result-title bad" data-i18n="gameoverTitle">성벽 붕괴</h2>
-        <p class="result-sub" data-i18n="gameoverSub">별빛 성벽이 무너졌어요…</p>
+        <h2 class="result-title bad" id="gameoverTitle">성벽 붕괴</h2>
+        <p class="result-sub" id="gameoverSub">별빛 성벽이 무너졌어요…</p>
         <div class="result-grid">
-          <div class="result-cell"><span data-i18n="statWave">도달 웨이브</span><strong id="resWave">1</strong></div>
+          <div class="result-cell"><span data-i18n="statWave">도달 웨이브</span><strong id="resWave">STAGE 1</strong></div>
           <div class="result-cell"><span data-i18n="statKills">처치한 적</span><strong id="resKills">0</strong></div>
           <div class="result-cell"><span data-i18n="statGold">모은 골드</span><strong id="resGold">0</strong></div>
           <div class="result-cell"><span data-i18n="statTime">전투 시간</span><strong id="resTime">00:00</strong></div>
         </div>
-        <div class="best-row"><span id="resBest">최고 기록 · 웨이브 1</span></div>
+        <div class="best-row"><span id="resBest">최고 도달 · STAGE 1</span></div>
         <div class="panel-actions">
           <button type="button" id="retryBtn" class="btn-primary" data-i18n="retry">다시 도전</button>
           <button type="button" id="goTitleBtn" class="btn-ghost" data-i18n="toTitle">타이틀</button>
@@ -224,24 +245,187 @@
       </div>
     </section>
 
-    <!-- ===== 장 클리어 ===== -->
+    <!-- ===== 스테이지 클리어 ===== -->
     <section class="overlay modal-overlay" id="clearOverlay" hidden>
       <div class="modal-panel result-panel" role="dialog" aria-modal="true">
+        <div class="new-record" id="clearBossBadge" hidden>BOSS CLEAR!</div>
         <div class="clear-stars" id="clearStars">★★★</div>
-        <h2 class="result-title good" data-i18n="chapterClearTitle">장 클리어!</h2>
-        <p class="result-sub" id="clearSub">별빛 숲 정복 완료!</p>
+        <h2 class="result-title good" id="clearTitle">STAGE 1 클리어!</h2>
+        <p class="result-sub" id="clearSub">별빛 숲</p>
         <div class="result-grid">
           <div class="result-cell"><span data-i18n="statKills">처치한 적</span><strong id="clearKills">0</strong></div>
           <div class="result-cell"><span data-i18n="statGold">모은 골드</span><strong id="clearGold">0</strong></div>
           <div class="result-cell"><span data-i18n="statTime">전투 시간</span><strong id="clearTime">00:00</strong></div>
           <div class="result-cell"><span data-i18n="statMaxStar">최고 별 등급</span><strong id="clearMaxStar">★1</strong></div>
         </div>
+        <div class="clear-reward" id="clearReward"></div>
         <p class="unlock-note" id="unlockNote" hidden></p>
         <div class="panel-actions">
-          <button type="button" id="nextChapterBtn" class="btn-primary" data-i18n="nextChapter">다음 장 ▶</button>
+          <button type="button" id="nextStageBtn" class="btn-primary" data-i18n="nextStage">다음 단계 ▶</button>
           <button type="button" id="clearRetryBtn" class="btn-ghost" data-i18n="retry">다시 도전</button>
           <button type="button" id="clearTitleBtn" class="btn-ghost" data-i18n="toTitle">타이틀</button>
         </div>
+      </div>
+    </section>
+
+    <!-- ===== 신규 영웅 해금 축하 ===== -->
+    <section class="overlay modal-overlay unlock-overlay" id="unlockOverlay" hidden>
+      <div class="modal-panel unlock-panel" role="dialog" aria-modal="true">
+        <div class="ul-rays" aria-hidden="true"></div>
+        <div class="ul-beam" aria-hidden="true"></div>
+        <div class="ul-kicker" data-i18n="unlockHeroTitle">새로운 동료 해금!</div>
+        <div class="ul-art" id="unlockArt"></div>
+        <div class="ul-name" id="unlockName">토리</div>
+        <div class="ul-title" id="unlockTitle">불꽃 망치병</div>
+        <div class="ul-skill" id="unlockSkill"></div>
+        <div class="ul-free" id="unlockFree"></div>
+        <button type="button" id="unlockOkBtn" class="btn-primary" data-i18n="resume">확인</button>
+        <div class="ul-particles" id="unlockParticles" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- ===== 미니게임 · 이벤트 허브 ===== -->
+    <section class="overlay panel-overlay hub-overlay" id="hubOverlay" hidden>
+      <div class="hub-ribbon"><span class="hub-ribbon-txt">🎮 <span data-i18n="hubTitle">미니게임 &amp; 이벤트</span> 🎁</span></div>
+      <div class="hub-topbar">
+        <span class="gem-chip big"><span aria-hidden="true">💎</span><span id="hubGemNum">0</span></span>
+        <span class="bank-chip big"><span aria-hidden="true">🪙</span><span id="hubGoldNum">0</span></span>
+        <span class="ticket-chip big" id="hubTicketChip" hidden><span aria-hidden="true">🎟️</span><span id="hubTicketNum">0</span></span>
+        <button type="button" class="hub-stage-chip" id="hubStageBtn"><span aria-hidden="true">🗺</span> <span data-i18n="stageSelect">스테이지</span> <b id="hubStageNum">1/100</b></button>
+        <button type="button" class="close-btn" id="hubClose" aria-label="Close">✕</button>
+      </div>
+      <div class="hub-scroll" id="hubList"></div>
+    </section>
+
+    <!-- ===== 별빛 칼날 아레나 ===== -->
+    <section class="overlay arena-overlay" id="arenaOverlay" hidden>
+      <canvas id="arenaCanvas"></canvas>
+      <div class="arena-hud" id="arenaHud" hidden>
+        <div class="ar-top">
+          <div class="ar-score-box"><span class="ar-score-label">SCORE</span><span id="arScore">0</span></div>
+          <div class="ar-best">BEST <b id="arBest">0</b></div>
+          <button type="button" class="close-btn ar-exit" id="arPauseBtn" aria-label="Pause">⏸</button>
+        </div>
+        <div class="ar-hpbar"><i id="arHpFill"></i><span id="arHpText">100</span></div>
+        <div class="ar-sub">
+          <span class="ar-stat">⏱ <b id="arTime">0:00</b></span>
+          <span class="ar-stat">⚔️ <b id="arBlades">3</b>/12</span>
+          <span class="ar-stat">★ Lv <b id="arLevel">1</b></span>
+        </div>
+        <div class="ar-combo" id="arCombo" hidden><b id="arComboNum">x2</b> COMBO</div>
+        <div class="ar-banner" id="arBanner" hidden></div>
+      </div>
+      <div class="arena-joy" id="arenaJoy" hidden><i id="arenaJoyKnob"></i></div>
+
+      <div class="arena-intro" id="arenaIntro">
+        <div class="ai-card">
+          <button type="button" class="close-btn ai-back" id="arenaBack" aria-label="Back">←</button>
+          <div class="ai-art" id="arenaArt"><img src="assets/heroes/luna.png" alt=""></div>
+          <h2 class="ai-title" data-i18n="arenaTitle">별빛 칼날 아레나</h2>
+          <p class="ai-desc" data-i18n="arenaDesc">회전하는 황금 별빛 칼날을 두르고 끝까지 살아남아 최고 점수에 도전!</p>
+          <div class="ai-heroes" id="arenaHeroes"></div>
+          <div class="ai-best"><span data-i18n="arenaBest">최고 기록</span><b id="arenaBestNum">0</b></div>
+          <div class="ai-buff" id="arenaBuff" hidden></div>
+          <button type="button" class="btn-primary ai-go" id="arenaGoBtn" data-i18n="arenaGo">도전</button>
+        </div>
+      </div>
+
+      <div class="arena-result" id="arenaResult" hidden>
+        <div class="ai-card ar-res-card">
+          <div class="new-record" id="arNewRecord" hidden>NEW RECORD!</div>
+          <h2 class="result-title good" data-i18n="arenaResultTitle">아레나 결과</h2>
+          <div class="ar-big-score" id="arResScore">0</div>
+          <div class="ar-res-grid">
+            <div class="result-cell"><span data-i18n="arenaKills">처치</span><strong id="arResKills">0</strong></div>
+            <div class="result-cell"><span data-i18n="arenaTime">생존 시간</span><strong id="arResTime">0:00</strong></div>
+            <div class="result-cell"><span data-i18n="arenaMaxCombo">최고 콤보</span><strong id="arResCombo">0</strong></div>
+            <div class="result-cell"><span data-i18n="arenaBest">최고 기록</span><strong id="arResBest">0</strong></div>
+          </div>
+          <div class="ar-reward" id="arReward">🪙 +0 · 💎 +0</div>
+          <div class="panel-actions">
+            <button type="button" class="btn-primary" id="arRetryBtn" data-i18n="arenaRetry">다시 도전</button>
+            <button type="button" class="btn-ghost" id="arHubBtn" data-i18n="toHub">허브로</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="arena-pause" id="arenaPause" hidden>
+        <div class="ai-card ar-res-card">
+          <h2 class="result-title" data-i18n="pausedTitle">일시정지</h2>
+          <div class="panel-actions">
+            <button type="button" class="btn-primary" id="arResumeBtn" data-i18n="resume">계속하기</button>
+            <button type="button" class="btn-ghost" id="arQuitBtn" data-i18n="arenaQuit">그만두기</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 행운 카드 뒤집기 ===== -->
+    <section class="overlay panel-overlay mini-panel cards-overlay" id="cardsOverlay" hidden>
+      <div class="panel-head">
+        <button type="button" class="close-btn" id="cardsBack" aria-label="Back">←</button>
+        <h2 data-i18n="cardsTitle">행운 카드 뒤집기</h2>
+        <span class="mini-free" id="cardsFree">오늘 무료 5/5</span>
+      </div>
+      <div class="cards-scroll">
+        <p class="mini-desc" data-i18n="cardsDesc">반짝이는 별빛 카드 한 장을 골라 뒤집어 보세요! 꽝은 없어요 ✨</p>
+        <div class="cards-grid" id="cardsGrid"></div>
+        <div class="cards-result" id="cardsResult" hidden></div>
+        <div class="cards-actions" id="cardsActions">
+          <button type="button" class="btn-primary" id="cardsFlipBtn">카드 섞고 뽑기</button>
+          <div class="cards-paid">
+            <button type="button" class="btn-ghost small" id="cardsBuyGold"><span aria-hidden="true">🪙</span> <span id="cardsGoldCost">30G</span> <span data-i18n="cardsExtra">추가 도전</span></button>
+            <button type="button" class="btn-ghost small" id="cardsBuyGem"><span aria-hidden="true">💎</span> 3 <span data-i18n="cardsExtra">추가 도전</span></button>
+          </div>
+        </div>
+        <div class="cards-wallet"><span>💎 <b id="cardsGem">0</b></span><span>🪙 <b id="cardsGold">0</b></span><span>🎟️ <b id="cardsTicket">0</b></span></div>
+      </div>
+      <div class="jackpot-mask" id="jackpotMask" hidden>
+        <div class="jackpot-box">
+          <div class="jackpot-rays" aria-hidden="true"></div>
+          <div class="jackpot-chest" aria-hidden="true"><span>★</span></div>
+          <div class="jackpot-title" data-i18n="jackpotTitle">JACKPOT!</div>
+          <div class="jackpot-sub" data-i18n="jackpotSub">★황금 별빛 상자</div>
+          <div class="jackpot-reward" id="jackpotReward"></div>
+          <button type="button" class="btn-primary" id="jackpotOk" data-i18n="resume">확인</button>
+          <div class="jackpot-particles" id="jackpotParticles" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 매일 별빛 캡슐 ===== -->
+    <section class="overlay panel-overlay mini-panel capsule-overlay" id="capsuleOverlay" hidden>
+      <div class="panel-head">
+        <button type="button" class="close-btn" id="capsuleBack" aria-label="Back">←</button>
+        <h2 data-i18n="capsuleTitle">매일 별빛 캡슐</h2>
+        <span class="mini-free" id="capsuleFree">오늘 남은 6/6</span>
+      </div>
+      <div class="capsule-scroll">
+        <div class="capsule-machine">
+          <div class="cap-dome" id="capDome">
+            <div class="cap-shine" aria-hidden="true"></div>
+          </div>
+          <div class="cap-neck" aria-hidden="true"></div>
+          <div class="cap-base" aria-hidden="true"><span class="cap-wheel"></span><span class="cap-chute" id="capChute"></span></div>
+          <div class="cap-burst" id="capBurst" aria-hidden="true"></div>
+        </div>
+        <div class="capsule-reward" id="capsuleReward"><span data-i18n="capsuleHint">버튼을 눌러 오늘의 별빛 캡슐을 열어 보세요!</span></div>
+        <button type="button" class="btn-primary capsule-btn" id="capsuleBtn">캡슐 뽑기</button>
+        <div class="capsule-wallet"><span>💎 <b id="capsuleGem">0</b></span><span>🪙 <b id="capsuleGold">0</b></span></div>
+      </div>
+    </section>
+
+    <!-- ===== 7일 무료 출석 ===== -->
+    <section class="overlay panel-overlay mini-panel attend-overlay" id="attendOverlay" hidden>
+      <div class="panel-head">
+        <button type="button" class="close-btn" id="attendBack" aria-label="Back">←</button>
+        <h2 data-i18n="attendTitle">7일 무료 출석</h2>
+        <span class="mini-free" id="attendDayLabel">1일차</span>
+      </div>
+      <div class="attend-scroll">
+        <div class="attend-grid" id="attendGrid"></div>
+        <button type="button" class="btn-primary attend-btn" id="attendBtn">오늘 출석하기</button>
+        <p class="attend-note" data-i18n="attendNote">매일 출석 도장을 찍고 7일차 대박 보상을 받아 보세요!</p>
       </div>
     </section>
 

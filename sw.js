@@ -1,6 +1,6 @@
 /* 별빛 용병단 — 서비스 워커: 게임 껍데기·스프라이트·배경·BGM을 캐시해 오프라인에서도 열린다.
    모든 기록은 이 기기의 브라우저(localStorage)에만 저장되고 서버로 보내지 않는다. */
-const CACHE = 'starlight-brigade-v2';
+const CACHE = 'starlight-brigade-v3';
 const FILES = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const FILES = [
   './js/data.js',
   './js/i18n.js',
   './js/audio.js',
+  './js/mini.js',
   './js/game.js',
   './assets/bgm-starlight.mp3',
   './assets/icon-192.png',
@@ -28,6 +29,14 @@ const FILES = [
   './assets/heroes/seoli.png',
   './assets/heroes/s2a.png',
   './assets/heroes/s2b.png',
+  './assets/heroes/tori.png',
+  './assets/heroes/ppiyo.png',
+  './assets/heroes/nabi.png',
+  './assets/heroes/kongi.png',
+  './assets/heroes/gomdol.png',
+  './assets/heroes/mello.png',
+  './assets/heroes/tsubaki.png',
+  './assets/heroes/koko.png',
   './assets/monsters/slime.png',
   './assets/monsters/goblin.png',
   './assets/monsters/skeleton.png',
@@ -39,7 +48,13 @@ const FILES = [
   './assets/bg/ch1.jpg',
   './assets/bg/ch2.jpg',
   './assets/bg/ch3.jpg',
-  './assets/bg/ch4.jpg'
+  './assets/bg/ch4.jpg',
+  './assets/bg/ch5.jpg',
+  './assets/bg/ch6.jpg',
+  './assets/bg/ch7.jpg',
+  './assets/bg/ch8.jpg',
+  './assets/bg/ch9.jpg',
+  './assets/bg/ch10.jpg'
 ];
 
 self.addEventListener('install', (e) => {
