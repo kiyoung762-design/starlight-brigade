@@ -1,6 +1,6 @@
 /* 별빛 용병단 — 서비스 워커: 게임 껍데기·스프라이트·배경·BGM을 캐시해 오프라인에서도 열린다.
    모든 기록은 이 기기의 브라우저(localStorage)에만 저장되고 서버로 보내지 않는다. */
-const CACHE = 'starlight-brigade-v5';
+const CACHE = 'starlight-brigade-v6';
 const FILES = [
   './',
   './index.html',

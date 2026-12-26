@@ -10,7 +10,7 @@
   /* ------------------------------------------------------------------ */
   const HEROES = {
     luna: {
-      id: 'luna', img: 'assets/heroes/luna.png', color: '#ffd166', glow: '255,209,102', circle: 'gold', unlock: 0,
+      id: 'luna', tier: 'R', mult: 1.00, spd: 1.00, img: 'assets/heroes/luna.png', color: '#ffd166', glow: '255,209,102', circle: 'gold', unlock: 0,
       name: { ko: '루나', en: 'Luna', ja: 'ルナ' },
       title: { ko: '별빛 기사', en: 'Star Knight', ja: '星明かりの騎士' },
       role: { ko: '금빛 회전 검기 · 광역 베기', en: 'Golden spin slash · wide arc', ja: '黄金の回転斬り・広範囲' },
@@ -28,7 +28,7 @@
       stats: { dmg: 24, cd: 0.85, splash: 48, kind: 'slash' }
     },
     popo: {
-      id: 'popo', img: 'assets/heroes/popo.png', color: '#8be36b', glow: '139,227,107', circle: 'gold', unlock: 0,
+      id: 'popo', tier: 'R', mult: 1.00, spd: 1.00, img: 'assets/heroes/popo.png', color: '#8be36b', glow: '139,227,107', circle: 'gold', unlock: 0,
       name: { ko: '포포', en: 'Popo', ja: 'ポポ' },
       title: { ko: '숲속 궁수', en: 'Forest Archer', ja: '森の弓使い' },
       role: { ko: '에메랄드 빛깃 화살 · 연사', en: 'Emerald light arrows · rapid fire', ja: 'エメラルドの光の矢・連射' },
@@ -46,7 +46,7 @@
       stats: { dmg: 9, cd: 0.32, splash: 0, kind: 'arrow' }
     },
     momo: {
-      id: 'momo', img: 'assets/heroes/momo.png', color: '#c08bff', glow: '192,139,255', circle: 'gold', unlock: 0,
+      id: 'momo', tier: 'R', mult: 1.00, spd: 1.00, img: 'assets/heroes/momo.png', color: '#c08bff', glow: '192,139,255', circle: 'gold', unlock: 0,
       name: { ko: '모모', en: 'Momo', ja: 'モモ' },
       title: { ko: '별빛 마법사', en: 'Star Mage', ja: '星明かりの魔法使い' },
       role: { ko: '은하수 별똥별 · 별 마법진 폭발', en: 'Galaxy meteor · star sigil blast', ja: '天の川の流れ星・星の魔法陣爆発' },
@@ -64,7 +64,7 @@
       stats: { dmg: 42, cd: 1.65, splash: 78, kind: 'meteor' }
     },
     seoli: {
-      id: 'seoli', img: 'assets/heroes/seoli.png', color: '#8fe6ff', glow: '143,230,255', circle: 'cyan', unlock: 0,
+      id: 'seoli', tier: 'R', mult: 1.00, spd: 1.00, img: 'assets/heroes/seoli.png', color: '#8fe6ff', glow: '143,230,255', circle: 'cyan', unlock: 0,
       name: { ko: '설이', en: 'Seoli', ja: 'ソリ' },
       title: { ko: '얼음 정령사', en: 'Ice Spirit Mage', ja: '氷の精霊使い' },
       role: { ko: '눈꽃 결정 투사체 · 서리 장판', en: 'Snowflake crystals · frost field', ja: '雪の結晶・霜のフィールド' },
@@ -82,7 +82,7 @@
       stats: { dmg: 14, cd: 0.95, splash: 28, slow: 0.5, slowDur: 2.0, kind: 'ice' }
     },
     tori: {
-      id: 'tori', img: 'assets/heroes/tori.png', color: '#ff8a3d', glow: '255,138,61', circle: 'gold', unlock: 5,
+      id: 'tori', tier: 'SR', mult: 1.28, spd: 1.06, img: 'assets/heroes/tori.png', color: '#ff8a3d', glow: '255,138,61', circle: 'gold', unlock: 5,
       name: { ko: '토리', en: 'Tori', ja: 'トリー' },
       title: { ko: '불꽃 망치병', en: 'Flame Hammer Guard', ja: '炎の鎚戦士' },
       role: { ko: '불꽃 혜성 강타 · 용암 균열 폭발', en: 'Flame comet slam · magma quake', ja: '炎の彗星撃・溶岩の地割れ' },
@@ -100,7 +100,7 @@
       stats: { dmg: 38, cd: 1.42, splash: 80, kind: 'quake' }
     },
     ppiyo: {
-      id: 'ppiyo', img: 'assets/heroes/ppiyo.png', color: '#ffe14d', glow: '255,225,77', circle: 'gold', unlock: 10,
+      id: 'ppiyo', tier: 'SR', mult: 1.32, spd: 1.08, img: 'assets/heroes/ppiyo.png', color: '#ffe14d', glow: '255,225,77', circle: 'gold', unlock: 10,
       name: { ko: '삐요', en: 'Ppiyo', ja: 'ピヨ' },
       title: { ko: '번개 창술사', en: 'Thunder Lancer', ja: '雷の槍使い' },
       role: { ko: '하늘빛 뇌창 관통 · 지그재그 낙뢰', en: 'Sky-lightning pierce · zigzag bolts', ja: '雷槍の貫通・ジグザグ落雷' },
@@ -118,7 +118,7 @@
       stats: { dmg: 28, cd: 0.95, splash: 0, kind: 'thunder' }
     },
     nabi: {
-      id: 'nabi', img: 'assets/heroes/nabi.png', color: '#b58cff', glow: '181,140,255', circle: 'cyan', unlock: 20,
+      id: 'nabi', tier: 'SR', mult: 1.36, spd: 1.09, img: 'assets/heroes/nabi.png', color: '#b58cff', glow: '181,140,255', circle: 'cyan', unlock: 20,
       name: { ko: '나비', en: 'Nabi', ja: 'ナビ' },
       title: { ko: '달빛 암살자', en: 'Moonlit Assassin', ja: '月光の暗殺者' },
       role: { ko: '은보라 초승달 수리검 · 달빛 쌍참', en: 'Silver-violet crescent daggers · moonlit twin slash', ja: '銀紫の三日月手裏剣・月光双斬' },
@@ -136,7 +136,7 @@
       stats: { dmg: 25, cd: 0.62, splash: 46, kind: 'crescent' }
     },
     kongi: {
-      id: 'kongi', img: 'assets/heroes/kongi.png', color: '#8be36b', glow: '139,227,107', circle: 'gold', unlock: 30,
+      id: 'kongi', tier: 'SR', mult: 1.42, spd: 1.10, img: 'assets/heroes/kongi.png', color: '#8be36b', glow: '139,227,107', circle: 'gold', unlock: 30,
       name: { ko: '콩이', en: 'Kongi', ja: 'コンイ' },
       title: { ko: '숲속 연금술사', en: 'Forest Alchemist', ja: '森の錬金術師' },
       role: { ko: '민트 포션병 투척 · 독안개 꽃 폭발', en: 'Mint flask throw · venom mist bloom', ja: 'ミントのフラスコ・毒霧の花爆発' },
@@ -154,7 +154,7 @@
       stats: { dmg: 16, cd: 1.2, splash: 64, kind: 'potion' }
     },
     gomdol: {
-      id: 'gomdol', img: 'assets/heroes/gomdol.png', color: '#ffc76b', glow: '255,199,107', circle: 'gold', unlock: 40,
+      id: 'gomdol', tier: 'SSR', mult: 1.60, spd: 1.12, img: 'assets/heroes/gomdol.png', color: '#ffc76b', glow: '255,199,107', circle: 'gold', unlock: 40,
       name: { ko: '곰돌', en: 'Gomdol', ja: 'コムドル' },
       title: { ko: '대방패 수호자', en: 'Great Shield Guardian', ja: '大盾の守護者' },
       role: { ko: '황금 방패 문양 파동 · 광역 넉백', en: 'Golden shield crest wave · wide knockback', ja: '黄金盾の紋章波・広範囲ノックバック' },
@@ -172,7 +172,7 @@
       stats: { dmg: 22, cd: 1.75, splash: 96, kind: 'shield' }
     },
     mello: {
-      id: 'mello', img: 'assets/heroes/mello.png', color: '#ff9ed8', glow: '255,158,216', circle: 'cyan', unlock: 50,
+      id: 'mello', tier: 'SSR', mult: 1.68, spd: 1.14, img: 'assets/heroes/mello.png', color: '#ff9ed8', glow: '255,158,216', circle: 'cyan', unlock: 50,
       name: { ko: '멜로', en: 'Mello', ja: 'メロ' },
       title: { ko: '음유시인', en: 'Starlight Bard', ja: '星明かりの吟遊詩人' },
       role: { ko: '무지개 음표 파동 · 아군 공속 버프', en: 'Rainbow note wave · ally haste aura', ja: '虹の音符波・味方攻速バフ' },
@@ -190,7 +190,7 @@
       stats: { dmg: 13, cd: 1.25, splash: 76, kind: 'harp' }
     },
     tsubaki: {
-      id: 'tsubaki', img: 'assets/heroes/tsubaki.png', color: '#ff8fb8', glow: '255,143,184', circle: 'cyan', unlock: 60,
+      id: 'tsubaki', tier: 'SSR', mult: 1.78, spd: 1.15, img: 'assets/heroes/tsubaki.png', color: '#ff8fb8', glow: '255,143,184', circle: 'cyan', unlock: 60,
       name: { ko: '츠바키', en: 'Tsubaki', ja: 'ツバキ' },
       title: { ko: '벚꽃 사무라이', en: 'Sakura Samurai', ja: '桜の侍' },
       role: { ko: '분홍 일섬 섬광 · 벚꽃잎 난무', en: 'Pink flash slash · sakura petal storm', ja: '桃色一閃・桜吹雪' },
@@ -208,7 +208,7 @@
       stats: { dmg: 33, cd: 0.98, splash: 90, kind: 'sakura' }
     },
     koko: {
-      id: 'koko', img: 'assets/heroes/koko.png', color: '#66e0e6', glow: '102,224,230', circle: 'cyan', unlock: 70,
+      id: 'koko', tier: 'SSR', mult: 1.90, spd: 1.18, img: 'assets/heroes/koko.png', color: '#66e0e6', glow: '102,224,230', circle: 'cyan', unlock: 70,
       name: { ko: '코코', en: 'Koko', ja: 'ココ' },
       title: { ko: '기계 포수', en: 'Clockwork Gunner', ja: '機械砲手' },
       role: { ko: '별빛 미사일 3연발 · 시안 에너지 빔', en: 'Triple star missiles · cyan energy beam', ja: '星明かりミサイル3連射・シアンビーム' },
@@ -228,6 +228,30 @@
   };
   const HERO_ORDER = ['luna', 'popo', 'momo', 'seoli', 'tori', 'ppiyo', 'nabi', 'kongi', 'gomdol', 'mello', 'tsubaki', 'koko'];
   const HEROWEIGHT = { luna: 1, popo: 1, momo: 1, seoli: 1, tori: 1, ppiyo: 1, nabi: 1, kongi: 1, gomdol: 1, mello: 1, tsubaki: 1, koko: 1 };
+
+  /* ------------------------------------------------------------------ */
+  /* v3.7 — 영웅 티어(등급) · 기본 능력치 차등                             */
+  /*  R(기본 4종) ×1.00 · SR(중반 해금 4종) ×1.28~1.42 · SSR(후반 해금 4종) ×1.60~1.90 */
+  /*  mult = 공격력·스킬 계수 배율, spd = 공격속도 배율                       */
+  /* ------------------------------------------------------------------ */
+  const TIERS = {
+    R: { key: 'R', name: { ko: '스타터', en: 'Starter', ja: 'スターター' }, order: 1 },
+    SR: { key: 'SR', name: { ko: '정예', en: 'Elite', ja: 'エリート' }, order: 2 },
+    SSR: { key: 'SSR', name: { ko: '전설', en: 'Legend', ja: '伝説' }, order: 3 }
+  };
+  // ★1 기준 표시용 공격력(티어 배율 반영)
+  function heroAtk(type, star) {
+    const h = HEROES[type]; if (!h) return 0;
+    const sm = STAR_MULT[Math.max(1, Math.min(5, (star | 0) || 1)) - 1] || 1;
+    return Math.round(h.stats.dmg * h.mult * sm * 10) / 10;
+  }
+  // ★1 기준 전투력(CP) — 기본 화력(초당 피해×범위 가중)에 티어 배율을 곱한 종합 점수
+  function heroCp(type) {
+    const h = HEROES[type]; if (!h) return 0;
+    const st = h.stats;
+    const dps = st.dmg * (1 + (st.splash || 0) / 120) / st.cd;
+    return Math.round((800 + dps * 4) * h.mult);
+  }
   const BASE_HEROES = ['luna', 'popo', 'momo', 'seoli'];
   const UNLOCK_STAGES = [5, 10, 20, 30, 40, 50, 60, 70]; // tori, ppiyo, nabi, kongi, gomdol, mello, tsubaki, koko
   const UNLOCK_BY_STAGE = {}; UNLOCK_STAGES.forEach((s, i) => { UNLOCK_BY_STAGE[s] = HERO_ORDER[4 + i]; });
@@ -410,6 +434,7 @@
 
   window.SB_DATA = {
     STAR_MULT, HEROES, HERO_ORDER, HEROWEIGHT, BASE_HEROES, UNLOCK_STAGES, UNLOCK_BY_STAGE,
+    TIERS, heroAtk, heroCp,
     MONSTERS, VARIANTS, VARIANT_ORDER, BOSS_NAMES, CHAPTERS, BLESSINGS, TIER, LEGEND_STAGES,
     STAGE_MAX, WAVES_PER_CHAPTER, stageInfo, stageCount,
     SUMMON_BASE: 20, START_GOLD: 40, BLESSING_WAVES: [3, 5, 7, 10], WALL_BASE: 100

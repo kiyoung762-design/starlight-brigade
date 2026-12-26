@@ -186,3 +186,50 @@ window.SB_I18N = {
   };
   Object.keys(add).forEach(function (l) { if (window.SB_I18N[l]) Object.assign(window.SB_I18N[l], add[l]); });
 })();
+
+/* ---- v3.7 추가 문자열: ★4 날개 출전 바 · 매 스테이지 리셋 · 티어 차등 ---- */
+(function () {
+  'use strict';
+  var add = {
+    ko: {
+      wingBarTitle: '★4 날개 출전',
+      wingBarHint: '★4 날개 영웅을 합성하면 여기서 터치 한 번으로 즉시 출전!',
+      wingAria: '{name} 즉시 출전 (남은 {n}회)',
+      wingUseToast: '🪽 {name} ★1 즉시 출전!',
+      wingEmptyToast: '이번 스테이지 사용 완료! 다음 판에 또 출전할 수 있어요',
+      wingRegisteredToast: '✨ [{name}] ★4 날개 등록! 다음 판부터 터치로 즉시 출전 가능!',
+      wingRegisteredBanner: '🪽 ★4 날개 등록! {name}',
+      stageResetToast: '🔄 STAGE {n} · 보드 리셋! 0에서 새 출발!',
+      tierLabel: '등급', atkLabel: '공격력', spdLabel: '공속', cpLabelShort: 'CP', tierMult: '배율 ×{n}',
+      tierLockedNum: '해금 후 공개',
+      tierHint: '티어 배율: 공격력·스킬 계수 ×{a} · 공속 ×{b}'
+    },
+    en: {
+      wingBarTitle: '★4 Wing Deploy',
+      wingBarHint: 'Merge a hero to ★4 and tap here to deploy them instantly!',
+      wingAria: 'Deploy {name} instantly ({n} left)',
+      wingUseToast: '🪽 {name} ★1 deployed!',
+      wingEmptyToast: 'Used up this stage! They return next stage',
+      wingRegisteredToast: '✨ [{name}] ★4 wings registered! Tap to deploy from the next stage on!',
+      wingRegisteredBanner: '🪽 ★4 Wings Registered! {name}',
+      stageResetToast: '🔄 STAGE {n} · Board reset! Fresh start from zero!',
+      tierLabel: 'Tier', atkLabel: 'ATK', spdLabel: 'Spd', cpLabelShort: 'CP', tierMult: 'x{a}',
+      tierLockedNum: 'Unlock to reveal',
+      tierHint: 'Tier power: ATK & skill x{a} · Spd x{b}'
+    },
+    ja: {
+      wingBarTitle: '★4 翼出撃',
+      wingBarHint: '★4まで融合したヒーローは、ここをタップで即出撃！',
+      wingAria: '{name} 即出撃（残り {n}回）',
+      wingUseToast: '🪽 {name} ★1 即出撃！',
+      wingEmptyToast: 'このステージは使用済み！次のステージでまた出撃できます',
+      wingRegisteredToast: '✨ [{name}] ★4 翼登録！次のステージからタップで即出撃可能！',
+      wingRegisteredBanner: '🪽 ★4 翼登録！ {name}',
+      stageResetToast: '🔄 STAGE {n} · ボードリセット！0から再スタート！',
+      tierLabel: '等級', atkLabel: '攻撃力', spdLabel: '攻速', cpLabelShort: 'CP', tierMult: '倍率 ×{a}',
+      tierLockedNum: '解放後に公開',
+      tierHint: 'ティア倍率: 攻撃力・スキル係数 ×{a} · 攻速 ×{b}'
+    }
+  };
+  Object.keys(add).forEach(function (l) { if (window.SB_I18N[l]) Object.assign(window.SB_I18N[l], add[l]); });
+})();

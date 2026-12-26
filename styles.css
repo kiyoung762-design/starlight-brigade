@@ -53,7 +53,10 @@ img { -webkit-user-drag: none; }
   flex-direction: column;
   overflow: hidden;
   background: #0a0824;
-  --tile: min(calc((min(100vw, 420px) - 35px) / 4), calc((100dvh - 350px) / 4), 78px);
+  --tile: min(calc((min(100vw, 420px) - 35px) / 4), calc((100dvh - 400px) / 4), 78px);
+}
+@media (max-height: 780px) {
+  .app { --tile: min(calc((min(100vw, 420px) - 35px) / 4), calc((100dvh - 440px) / 4), 74px); }
 }
 @media (min-width: 560px) and (min-height: 700px) {
   body { padding: 12px; }
@@ -105,7 +108,7 @@ img { -webkit-user-drag: none; }
 .enemy-left { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
 
 /* ============ stage (canvas battle) ============ */
-.stage { position: relative; flex: 1 1 0; min-height: 150px; overflow: hidden; background: #0a0a2e; }
+.stage { position: relative; flex: 1 1 0; min-height: 110px; overflow: hidden; background: #0a0a2e; }
 #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 .boss-bar { position: absolute; left: 10px; right: 10px; top: 5px; z-index: 5; pointer-events: none; }
@@ -1467,3 +1470,140 @@ h1, h2, h3, .logo-ko, .btn-start, .btn-primary, .sum-btn-l1, .ar-banner, .blessi
 .jp-item b { font-family: var(--font-title); font-size: 16px; color: #ffe08a; font-weight: 400; }
 .fcard .fc-front .fc-ico { display: grid; place-items: center; height: 46px; }
 .fcard .fc-front .fc-ico img { width: 44px; height: 44px; object-fit: contain; display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+
+/* ================================================================ */
+/* v3.7 — ★4 날개 출전 바 · 매 스테이지 리셋 · 티어(R/SR/SSR) 차등    */
+/* ================================================================ */
+.wing-bar {
+  display: flex; align-items: center; gap: 6px;
+  width: min(100%, 400px); margin: 0 auto 5px;
+  padding: 3px 6px 3px 5px; min-height: 50px;
+  border-radius: 14px; position: relative; z-index: 5;
+  background: linear-gradient(180deg, rgba(52, 34, 122, .94), rgba(18, 13, 58, .94));
+  border: 1.5px solid rgba(206, 182, 255, .55);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .14), 0 0 16px rgba(170, 130, 255, .25);
+}
+.wing-head { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.05; padding: 0 6px 0 2px; border-right: 1px solid rgba(190, 170, 255, .25); }
+.wing-ico { font-size: 16px; filter: drop-shadow(0 0 7px rgba(255, 230, 150, .9)); animation: wingBeat 2.2s ease-in-out infinite; }
+.wing-title { font-size: 9.5px; color: #ffe9a8; white-space: nowrap; letter-spacing: -.02em; }
+.wing-list { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 5px; overflow-x: auto; overflow-y: hidden; padding: 1px 1px 1px 1px; scrollbar-width: none; }
+.wing-list::-webkit-scrollbar { display: none; }
+.wing-hint { font-size: 10.5px; color: #bdb6ea; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+.wing-bar.wing-empty { border-color: rgba(160, 150, 220, .35); background: linear-gradient(180deg, rgba(34, 26, 86, .85), rgba(14, 11, 46, .85)); }
+.wing-bar.wing-empty .wing-ico { animation: none; opacity: .55; filter: none; }
+@keyframes wingBeat { 0%, 100% { transform: scale(1) rotate(-4deg); } 50% { transform: scale(1.14) rotate(4deg); } }
+
+.wing-chip {
+  position: relative; flex: none; width: 46px; height: 46px; padding: 0;
+  border-radius: 12px; border: 1.5px solid rgba(var(--hc), .8);
+  background: radial-gradient(circle at 50% 30%, rgba(var(--hc), .42), rgba(18, 12, 58, .94) 78%);
+  color: #fff; cursor: pointer; font-family: inherit;
+  box-shadow: 0 2px 0 rgba(8, 4, 30, .8), 0 0 10px rgba(var(--hc), .45);
+  transition: transform .12s;
+}
+.wing-chip:active { transform: scale(.92); }
+.wing-chip .wc-face {
+  position: absolute; left: 50%; top: 3px; transform: translateX(-50%);
+  width: 28px; height: 28px; border-radius: 50%; overflow: hidden; z-index: 2;
+  background: radial-gradient(circle at 50% 35%, #fff7dc, rgba(var(--hc), .7) 78%);
+  border: 1.5px solid rgba(255, 255, 255, .85);
+  box-shadow: 0 0 8px rgba(var(--hc), .8);
+}
+.wing-chip .wc-face img { position: absolute; left: 50%; top: -14%; width: 128%; height: auto; transform: translateX(-50%); pointer-events: none; }
+.wing-chip .wc-face::after {
+  content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, .78) 48%, transparent 62%);
+  transform: translateX(-130%); animation: wingShine 2.8s ease-in-out infinite;
+}
+.wing-chip:nth-child(2n) .wc-face::after { animation-delay: .7s; }
+.wing-chip:nth-child(3n) .wc-face::after { animation-delay: 1.3s; }
+@keyframes wingShine { 0%, 55% { transform: translateX(-130%); } 82%, 100% { transform: translateX(130%); } }
+.wing-chip .wc-wings {
+  position: absolute; left: 50%; top: 4px; width: 44px; height: auto; transform: translateX(-50%);
+  z-index: 1; opacity: .95; pointer-events: none;
+  filter: drop-shadow(0 0 4px rgba(255, 235, 170, .9));
+}
+.wing-chip .wc-tier {
+  position: absolute; left: 2px; top: 1px; z-index: 4; font-family: var(--font-title); font-size: 8px; line-height: 1;
+  padding: 1px 3px; border-radius: 5px; border: 1px solid rgba(0, 0, 0, .4); letter-spacing: .01em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
+}
+.wing-chip.tier-R .wc-tier { background: linear-gradient(180deg, #e3e9f6, #97a5c4); color: #1a2240; }
+.wing-chip.tier-SR .wc-tier { background: linear-gradient(180deg, #b3e0ff, #4f8cff); color: #08204a; }
+.wing-chip.tier-SSR .wc-tier { background: linear-gradient(180deg, #fff3b0, #ffb02e); color: #4a2600; }
+.wing-chip .wc-uses {
+  position: absolute; right: 1px; top: 18px; z-index: 4; font-style: normal; font-size: 8px; line-height: 1.1;
+  padding: 0 3px; border-radius: 6px; background: rgba(8, 6, 28, .9); border: 1px solid rgba(255, 220, 130, .55); color: #ffe066;
+}
+.wing-chip .wc-cp {
+  position: absolute; left: 0; right: 0; bottom: 1px; z-index: 4; font-style: normal; font-size: 8px; line-height: 1.15;
+  text-align: center; color: #ffe9a8; text-shadow: 0 1px 2px rgba(0, 0, 0, .95); white-space: nowrap;
+}
+.wing-chip.used { filter: grayscale(.9) brightness(.62); box-shadow: none; cursor: default; }
+.wing-chip.used .wc-face::after { animation: none; display: none; }
+.wing-chip.used .wc-uses { color: #b9b4d8; border-color: rgba(160, 150, 220, .35); }
+
+/* 티어 배지 (도감 카드 · 상세 · 출전 바 공용) */
+.tier-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--font-title); font-size: 10.5px; line-height: 1; letter-spacing: .02em;
+  padding: 2px 6px; border-radius: 7px; border: 1px solid rgba(0, 0, 0, .4);
+  box-shadow: 0 1.5px 0 rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .55);
+}
+.tier-badge.tier-R { background: linear-gradient(180deg, #e3e9f6, #97a5c4); color: #1a2240; }
+.tier-badge.tier-SR { background: linear-gradient(180deg, #b3e0ff, #4f8cff); color: #08204a; }
+.tier-badge.tier-SSR { background: linear-gradient(180deg, #fff3b0, #ffb02e); color: #4a2600; box-shadow: 0 1.5px 0 rgba(0, 0, 0, .4), 0 0 10px rgba(255, 200, 80, .8), inset 0 1px 0 rgba(255, 255, 255, .7); }
+
+/* 도감 카드 */
+.cc-art .tier-badge { position: absolute; left: 4px; bottom: 1px; z-index: 6; }
+.cc-wing { position: absolute; right: 4px; bottom: 0; z-index: 6; font-size: 15px; filter: drop-shadow(0 0 6px rgba(255, 230, 150, .95)); animation: wingBeat 2.2s ease-in-out infinite; }
+.cc-cp {
+  display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 999px;
+  font-size: 9.5px; line-height: 1.2; color: #fff3c4;
+  background: rgba(10, 8, 34, .6); border: 1px solid rgba(255, 220, 140, .35);
+}
+.cc-cp b { font-family: var(--font-title); font-weight: 400; font-size: 10.5px; color: #ffe066; }
+.cc-cp span { color: #cfc9f5; }
+.cc-cp.locked { color: #8f88c0; border-color: rgba(150, 140, 220, .25); }
+.codex-card.tier-card-SSR { border-color: rgba(255, 205, 100, .8); box-shadow: 0 0 14px rgba(255, 195, 80, .3), inset 0 0 16px rgba(255, 200, 90, .12); }
+.codex-card.tier-card-SR { border-color: rgba(120, 185, 255, .7); }
+.codex-card.locked-hero.tier-card-SSR, .codex-card.unknown.tier-card-SSR { box-shadow: none; }
+
+/* 도감 상세 — 티어·기본 능력치 박스 */
+.hd-tier {
+  margin: 2px 0 8px; padding: 6px 8px 7px; border-radius: 12px; display: flex; flex-direction: column; gap: 5px;
+  background: rgba(18, 14, 56, .86); border: 1px solid rgba(170, 155, 255, .32);
+}
+.hd-tier.tier-card-SR { border-color: rgba(110, 180, 255, .6); }
+.hd-tier.tier-card-SSR { border-color: rgba(255, 205, 100, .7); box-shadow: 0 0 12px rgba(255, 200, 90, .22); }
+.hdt-top { display: flex; align-items: center; gap: 6px; }
+.hdt-name { font-size: 13px; color: #fff3cf; font-weight: 400; }
+.hdt-mult { margin-left: auto; font-size: 9px; color: #c9c4f2; text-align: right; line-height: 1.15; }
+.hdt-stats { display: flex; gap: 5px; }
+.hdt-stat { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 2px 4px; border-radius: 9px; background: rgba(44, 32, 110, .62); border: 1px solid rgba(160, 150, 255, .2); }
+.hdt-stat i { font-style: normal; font-size: 8.5px; color: #b8b2e8; white-space: nowrap; }
+.hdt-stat b { font-family: var(--font-title); font-weight: 400; font-size: 13.5px; color: #ffe066; }
+
+/* 토스트 · 배너 · 타일 팝 */
+.toast.wing { border-color: rgba(210, 190, 255, .9); color: #fff3c4; background: linear-gradient(180deg, rgba(46, 30, 110, .97), rgba(18, 12, 56, .97)); box-shadow: 0 0 16px rgba(190, 160, 255, .45); animation: toastIn 3.6s ease both; }
+.wave-banner.wing {
+  border-color: #d7c4ff; color: #fff6da; font-size: 17px;
+  background: linear-gradient(90deg, rgba(30, 16, 80, .95), rgba(96, 64, 190, .95), rgba(30, 16, 80, .95));
+  box-shadow: 0 0 26px rgba(200, 170, 255, .65);
+  animation: wingBanner 2.3s ease both;
+}
+@keyframes wingBanner {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); }
+  8% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+  16% { transform: translate(-50%, -50%) scale(1); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -58%) scale(.98); }
+}
+.tile.wing-pop { animation: wingPop .56s ease; }
+@keyframes wingPop {
+  0% { box-shadow: 0 0 0 0 rgba(255, 235, 170, .95), 0 0 24px rgba(255, 220, 130, .95); }
+  100% { box-shadow: 0 0 0 12px rgba(255, 235, 170, 0), 0 0 10px rgba(0, 0, 0, .35); }
+}
+
+/* 도감 카드가 자체 스태킹 컨텍스트를 갖게 해 배지(z-index)가 상세 화면 위로 새지 않도록 */
+.codex-card { position: relative; z-index: 0; }

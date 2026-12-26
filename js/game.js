@@ -63,7 +63,7 @@
 
   function defaultBank() { return { gold: 0, gems: 0, tickets: 0, frames: 0, buffs: { arena2x: 0, heroUp: 0 }, freeHero: null }; }
   function defaultSave() {
-    return { lang: 'ko', bgm: true, sfx: true, codex: {}, chapters: {}, lastChapter: 0, lastStage: 1, stageCleared: 0, titles: [], bank: defaultBank(), mini: null, angel: { lv: 1, feathers: 0 }, seenHeroes: {}, summon: { date: '', freeUsed: 0, pity: 0, total: 0 } };
+    return { lang: 'ko', bgm: true, sfx: true, codex: {}, wings: {}, chapters: {}, lastChapter: 0, lastStage: 1, stageCleared: 0, titles: [], bank: defaultBank(), mini: null, angel: { lv: 1, feathers: 0 }, seenHeroes: {}, summon: { date: '', freeUsed: 0, pity: 0, total: 0 } };
   }
   let save = defaultSave();
 
@@ -93,8 +93,10 @@
     openingT: 0, bossWarnT: 0, bossWarnName: '',
     freezeSeq: 0,
     miniPaused: false,
-    lastClear: null
+    lastClear: null,
+    wingUses: {}   // v3.7 ★4 날개 출전 바: 이번 스테이지에서 영웅별로 쓴 횟수
   };
+  const WING_USES_PER_STAGE = 2;   // ★4 날개 영웅 1명당 스테이지당 무료 즉시 출전 횟수
 
   function makeMods() {
     return {
@@ -161,6 +163,9 @@
         save.titles = Array.isArray(o.titles) ? o.titles : [];
         save.angel = Object.assign({ lv: 1, feathers: 0 }, o.angel || {});
         save.seenHeroes = o.seenHeroes || {};
+        // v3.7 ★4 날개 영구 기록 — 기존 세이브도 도감 최고 ★4 이상이면 자동 등록
+        save.wings = Object.assign({}, o.wings || {});
+        D.HERO_ORDER.forEach((h) => { if ((save.codex[h] || 0) >= 4) save.wings[h] = true; });
         save.summon = Object.assign({ date: '', freeUsed: 0, pity: 0, total: 0 }, o.summon || {});
         save.stageCleared = Math.max(0, Math.min(D.STAGE_MAX, o.stageCleared | 0));
         const b = o.bank || {};
@@ -233,14 +238,14 @@
   /* misc UI: toast, banner                                              */
   /* ------------------------------------------------------------------ */
   let toastT = 0;
-  function toast(text, kind) {
+  function toast(text, kind, dur) {
     els.toast.textContent = text;
     els.toast.className = 'toast' + (kind ? ' ' + kind : '');
     els.toast.hidden = false;
     // restart animation
     els.toast.style.animation = 'none'; void els.toast.offsetWidth; els.toast.style.animation = '';
     clearTimeout(toastT);
-    toastT = setTimeout(() => { els.toast.hidden = true; }, 1500);
+    toastT = setTimeout(() => { els.toast.hidden = true; }, dur || 1500);
   }
   let bannerT = 0;
   function showBanner(text, dur, cls) {
@@ -401,16 +406,19 @@
       // 기본 4종(unlock 0)은 처음부터 컬러 공개 · 나머지 8종은 해금 전까지 검은 실루엣 + ??? + STAGE N 해금
       let mx = save.codex[h] || 0;
       if (unlocked && mx <= 0) mx = 1; // 해금(오픈)된 영웅은 즉시 컬러 공개 + NEW!
+      // v3.7 — 티어 배지(R / SR / SSR)는 해금 전에도 보여 「신캐 뚫고 싶다」 동기를 준다
+      const tierBadge = `<span class="tier-badge tier-${hd.tier}" title="${tr('tierLabel')} ${hd.tier}">${hd.tier}</span>`;
       if (!unlocked) {
-        return `<button type="button" class="codex-card locked-hero" data-hero="${h}" style="--hc:${hd.glow}">
-          <div class="cc-art">${shadowHTML(h)}<span class="lock-badge" aria-hidden="true">🔒</span></div>
+        return `<button type="button" class="codex-card locked-hero tier-card-${hd.tier}" data-hero="${h}" style="--hc:${hd.glow}">
+          <div class="cc-art">${shadowHTML(h)}<span class="lock-badge" aria-hidden="true">🔒</span>${tierBadge}</div>
           <div class="cc-name">${tr('lockedHeroName')}</div>
           <div class="cc-lockstage">${tr('unlockInCodex', { n: hd.unlock })}</div>
+          <div class="cc-cp locked"><span>CP ???</span></div>
         </button>`;
       }
       if (mx <= 0) {
-        return `<button type="button" class="codex-card unknown" data-hero="${h}" style="--hc:${hd.glow}">
-          <div class="cc-art">${silhouetteHTML(h)}</div>
+        return `<button type="button" class="codex-card unknown tier-card-${hd.tier}" data-hero="${h}" style="--hc:${hd.glow}">
+          <div class="cc-art">${silhouetteHTML(h)}${tierBadge}</div>
           <div class="cc-name">???</div>
           <div class="cc-sub">${tr('notFoundYet')}</div>
         </button>`;
@@ -418,10 +426,12 @@
       let st = '';
       for (let i = 1; i <= 5; i++) st += `<i class="st${i <= mx ? ' on' : ''}">★</i>`;
       const isNew = !save.seenHeroes[h];
-      return `<button type="button" class="codex-card${isNew ? ' is-new' : ''}" data-hero="${h}" style="--hc:${hd.glow}">
-        <div class="cc-art">${heroVisualHTML(h, mx)}${isNew ? '<span class="new-badge">NEW!</span>' : ''}</div>
+      const wingTag = save.wings[h] ? '<span class="cc-wing" aria-label="★4 wing">🪽</span>' : '';
+      return `<button type="button" class="codex-card tier-card-${hd.tier}${isNew ? ' is-new' : ''}" data-hero="${h}" style="--hc:${hd.glow}">
+        <div class="cc-art">${heroVisualHTML(h, mx)}${isNew ? '<span class="new-badge">NEW!</span>' : ''}${tierBadge}${wingTag}</div>
         <div class="cc-name">${heroName(h)} <small>${heroTitle(h)}</small></div>
         <div class="cc-stars"><span class="stars">${st}</span></div>
+        <div class="cc-cp"><b>CP ${D.heroCp(h).toLocaleString('en-US')}</b><span>ATK ${D.heroAtk(h, 1)}</span></div>
         <div class="cc-sub">${tr('maxStarShort', { n: mx })} · ${hd.role[lang()]}</div>
       </button>`;
     }).join('');
@@ -458,6 +468,16 @@
       </div>`;
     }
     const big = locked ? shadowHTML(h) : (mx > 0 ? heroVisualHTML(h, mx) : silhouetteHTML(h));
+    // v3.7 — 티어·기본 능력치 한눈에 (R ×1.00 / SR ×1.28~1.42 / SSR ×1.60~1.90)
+    const tierName = (D.TIERS[hd.tier].name[lang()] || D.TIERS[hd.tier].name.ko);
+    const tierBox = `<div class="hd-tier tier-card-${hd.tier}">
+      <div class="hdt-top"><span class="tier-badge tier-${hd.tier}">${hd.tier}</span><b class="hdt-name">${tierName}</b><span class="hdt-mult">${tr('tierHint', { a: hd.mult.toFixed(2), b: hd.spd.toFixed(2) })}</span></div>
+      <div class="hdt-stats">
+        <span class="hdt-stat"><i>⚔️ ${tr('atkLabel')}</i><b>${locked ? '???' : D.heroAtk(h, 1)}</b></span>
+        <span class="hdt-stat"><i>⚡ ${tr('spdLabel')}</i><b>${locked ? '???' : (hd.stats.cd / hd.spd).toFixed(2) + 's'}</b></span>
+        <span class="hdt-stat"><i>💪 CP</i><b>${locked ? '???' : D.heroCp(h).toLocaleString('en-US')}</b></span>
+      </div>
+    </div>`;
     els.heroDetail.innerHTML = `
       <div class="hd-head">
         <button type="button" class="close-btn hd-back" id="hdBack" aria-label="Back">←</button>
@@ -466,6 +486,7 @@
       </div>
       <div class="hd-scroll">
         <div class="hd-big${locked ? ' hd-big-locked' : ''}" style="--hc:${hd.glow}">${big}${locked ? `<div class="hd-lock-tag">🔒 ${tr('unlockInCodex', { n: hd.unlock })}</div>` : ''}</div>
+        ${tierBox}
         <div class="hd-skill">
           <div class="hd-skill-head"><span class="hd-skill-tag">${tr('skillLabel')}</span><strong>${hd.skill[lang()]}</strong></div>
           <p>${hd.skillDesc[lang()]}</p>
@@ -645,38 +666,11 @@
   /* ------------------------------------------------------------------ */
   /* level: start / end                                                  */
   /* ------------------------------------------------------------------ */
-  function resetRun(stage) {
-    const si = D.stageInfo(stage);
-    G.stage = si.stage; G.chapter = si.c; G.wave = si.w; G.si = si;
-    // 도달 단계에 맞춘 합류 자금·합류 용병단 (STAGE 1~11 은 기존처럼 40G + ★1 3명 그대로)
-    const catchUp = Math.max(0, si.stage - 11);
-    const startGold = D.START_GOLD + catchUp * 25;
-    G.gold = startGold; G.goldEarned = 0;
-    G.wallMax = Math.round(D.WALL_BASE * (1 + 0.08 * (si.stage - 1))); G.wallHP = G.wallMax; G.wallShield = 0;
-    G.kills = 0; G.time = 0; G.ult = 0;
-    G.buffSpd = 0; G.debuffs = {};
-    G.grid = new Array(16).fill(null);
-    // 첫 영웅 4명 자동 출전 (부분 2쌍 — 시작과 동시에 합체 힌트 반짝!)
-    [['luna', 5], ['luna', 6], ['popo', 9], ['momo', 10]].forEach(([type, idx], k) => {
-      G.grid[idx] = { type, star: 1, cd: 0.1 + k * 0.14 };
-      save.codex[type] = Math.max(save.codex[type] || 0, 1);
-    });
-    if (catchUp > 0) {
-      // 합류 용병단: 단계에 비례해 ★등급·인원이 자동 편성된다
-      const wstar = clamp(1 + Math.floor(catchUp / 9), 1, 5);
-      const nSquad = clamp(2 + Math.floor(catchUp / 6), 2, 14);
-      const pool = unlockedHeroes();
-      const slots = [];
-      for (let i = 0; i < 16 && slots.length < nSquad; i++) if (!G.grid[i]) slots.push(i);
-      slots.forEach((idx) => {
-        const type = pool[Math.floor(Math.random() * pool.length)];
-        G.grid[idx] = { type, star: wstar, cd: 0.15 + Math.random() * 0.3 };
-        save.codex[type] = Math.max(save.codex[type] || 0, wstar);
-      });
-      G.catchUpBless = Math.min(60, Math.floor((si.stage - 11) * 0.95));
-      G.catchUpSquad = true;
-    }
-    // 미니게임·이벤트 보상 주입: 보관 골드 · 무료 영웅 · ★2 소환권 · ★강화 버프
+  // v3.7 — 스테이지 시작 골드: 기본 40G(2회 소환) + 깊은 스테이지는 합류 자금
+  function stageStartGold(stage) { return D.START_GOLD + Math.max(0, stage - 11) * 25; }
+
+  // 미니게임·이벤트·해금 보상 주입: 보관 골드 · 무료 영웅 · ★2 소환권 · ★강화 버프
+  function applyBankRewards() {
     const bank = save.bank;
     const notes = [];
     if (bank.gold > 0) { G.gold += bank.gold; notes.push('+' + bank.gold + 'G'); bank.gold = 0; }
@@ -697,7 +691,22 @@
     if (bank.buffs.heroUp > 0) {
       for (let i = 0; i < 16; i++) { const c = G.grid[i]; if (c && c.star === 1) { c.star = 2; save.codex[c.type] = Math.max(save.codex[c.type] || 0, 2); bank.buffs.heroUp--; notes.push('★2 ' + heroName(c.type)); break; } }
     }
-    G.bonusNote = notes.join(' · ');
+    return notes;
+  }
+
+  function resetRun(stage) {
+    const si = D.stageInfo(stage);
+    G.stage = si.stage; G.chapter = si.c; G.wave = si.w; G.si = si;
+    // v3.7 — 매 스테이지 0(빈 보드)에서 새 판 시작: 영웅 배치 없이 시작 골드만 보충!
+    const catchUp = Math.max(0, si.stage - 11);
+    G.gold = stageStartGold(si.stage); G.goldEarned = 0;
+    G.wallMax = Math.round(D.WALL_BASE * (1 + 0.08 * (si.stage - 1))); G.wallHP = G.wallMax; G.wallShield = 0;
+    G.kills = 0; G.time = 0; G.ult = 0;
+    G.buffSpd = 0; G.debuffs = {};
+    G.grid = new Array(16).fill(null);
+    G.wingUses = {};
+    G.catchUpBless = catchUp > 0 ? Math.min(60, Math.floor((si.stage - 11) * 0.95)) : 0;
+    G.bonusNote = applyBankRewards().join(' · ');
     persist();
     G.enemies = []; G.effects = []; G.parts = []; G.texts = []; G.shots = [];
     G.spawnQueue = []; G.spawnNext = 0; G.bossWarned = false;
@@ -733,7 +742,49 @@
     els.gameoverOverlay.hidden = true;
     els.clearOverlay.hidden = true;
     els.unlockOverlay.hidden = true;
+    wingBarSig = '';
   }
+
+  /* ------------------------------------------------------------------ */
+  /* v3.7 — 스테이지 클리어 → 다음 스테이지: 보드 0에서 새 판 시작            */
+  /*  영구 데이터(골드·다이아·해금·도감 ★기록·날개·수호천사·강화)는 그대로,     */
+  /*  지금 판의 보드·골드·성벽·궁극기·날개 사용 횟수만 초기화한다.              */
+  /*  별빛 축복(G.mods)은 기존처럼 런을 따라 계승된다.                        */
+  /* ------------------------------------------------------------------ */
+  function resetBoardForStage(stage) {
+    const si = D.stageInfo(stage);
+    G.stage = si.stage; G.chapter = si.c; G.wave = si.w; G.si = si;
+    G.gold = stageStartGold(si.stage); G.goldEarned = 0;
+    G.wallMax = Math.round(D.WALL_BASE * (1 + 0.08 * (si.stage - 1)) * (1 + (G.mods.wallBonus || 0)));
+    G.wallHP = G.wallMax; G.wallShield = 0;
+    G.kills = 0; G.time = 0; G.ult = 0;
+    G.buffSpd = 0; G.debuffs = {};
+    G.grid = new Array(16).fill(null);
+    G.wingUses = {};
+    G.enemies = []; G.effects = []; G.parts = []; G.texts = []; G.shots = [];
+    G.spawnQueue = []; G.spawnNext = 0; G.bossWarned = false;
+    G.prepT = 0; G.clearT = 0;
+    G.uid = 1; G.selected = -1;
+    G.rowMode = false; G.rowPick = -1; G.rowDeadlock = false; rowUiSig = '';
+    G.shake = 0; G.flash = 0; G.wallFlash = 0; G.hitstop = 0;
+    G.pendingNext = false; G.previewHero = null;
+    G.tileAtkAt = {};
+    G.actCd = new Array(16).fill(0);
+    G.angelT = 3.2;
+    G.openingT = 0; G.cpShown = -1;
+    hideBossWarning();
+    for (const k in hudCache) delete hudCache[k];
+    els.fxLayer.innerHTML = '';
+    els.selBar.hidden = true;
+    els.bossBar.hidden = true;
+    els.prepStrip.hidden = true;
+    wingBarSig = '';
+    // 영구 보상(보관 골드·무료 영웅·소환권)은 다음 판 시작 때 그대로 지급
+    G.bonusNote = applyBankRewards().join(' · ');
+    persist();
+    updateWingBarAfterReset();
+  }
+  function updateWingBarAfterReset() { renderWingBar(true); }
 
   function hideAllOverlays() {
     [els.titleOverlay, els.stageOverlay, els.codexOverlay, els.blessingOverlay, els.pauseOverlay, els.gameoverOverlay, els.clearOverlay, els.unlockOverlay].forEach((o) => { if (o) o.hidden = true; });
@@ -749,6 +800,7 @@
     els.app.classList.remove('mode-title');
     resizeCanvas();
     renderGrid();
+    renderWingBar(true);
     updateSelBar();
     updateHud(true);
     updateUltUI();
@@ -762,7 +814,6 @@
     G.angelT = Math.min(G.angelT, 2.8);
     updateCP(true);
     updateActUI(true);
-    if (G.bonusNote) { const bm = G.bonusNote; G.bonusNote = ''; setTimeout(() => { if (G.phase === 'playing' || G.phase === 'prep') toast('🎁 ' + bm, 'gold'); }, 1000); }
     if (window.SBMini && window.SBMini.refresh) window.SBMini.refresh();
   }
 
@@ -870,6 +921,7 @@
     els.prepStrip.hidden = true;
     showBanner(si.isBoss ? ('👑 STAGE ' + G.stage + ' · BOSS') : ('STAGE ' + G.stage), 1.1, si.isBoss ? 'boss' : '');
     updateHud(true);
+    if (G.bonusNote) { const bm = G.bonusNote; G.bonusNote = ''; setTimeout(() => { if (G.phase === 'playing' || G.phase === 'prep') toast('🎁 ' + bm, 'gold'); }, 1100); }
   }
 
   function waveCleared() {
@@ -978,7 +1030,8 @@
     if (!type) return;
     let idx = -1;
     for (let i = 0; i < 16; i++) if (!G.grid[i]) { idx = i; break; }
-    if (idx >= 0 && G.phase !== 'title') {
+    // v3.7 — 스테이지 클리어 직후(nextStage에서 보드가 0으로 리셋)라면 새 판 시작 때 ★2로 지급
+    if (idx >= 0 && G.phase !== 'title' && G.phase !== 'clear') {
       G.grid[idx] = { type, star: 2, cd: 0.3 };
       save.codex[type] = Math.max(save.codex[type] || 0, 2);
       renderGrid(); updateSelBar();
@@ -995,16 +1048,18 @@
   function nextStage() {
     if (G.stage >= D.STAGE_MAX) return;
     els.clearOverlay.hidden = true;
-    G.stage += 1;
-    const si = D.stageInfo(G.stage);
-    G.si = si; G.chapter = si.c; G.wave = si.w;
-    save.lastStage = G.stage; persist();
-    // 같은 런 유지: 영웅·골드·축복 계승, 성벽 30% 회복 + 궁극기 15 충전
-    G.wallHP = Math.min(G.wallMax, G.wallHP + Math.round(G.wallMax * 0.3));
-    G.ult = Math.min(100, G.ult + 15);
+    const nextS = G.stage + 1;
+    save.lastStage = nextS; persist();
+    // v3.7 — 매 스테이지 리셋: 보드·골드·성벽·궁극기·날개 사용 횟수를 0에서 새로 시작 (영구 데이터·축복은 계승)
+    resetBoardForStage(nextS);
+    renderGrid();
+    updateSelBar();
     updateHud(true);
+    updateUltUI();
+    updateActUI(true);
     audio.duck(false);
     G.pendingNext = true;
+    toast(tr('stageResetToast', { n: nextS }), 'wing', 2200);
     const choices = pickBlessings();
     if (choices.length) {
       G.phase = 'blessing';
@@ -1170,6 +1225,7 @@
 
   function discover(type, star) {
     const prev = save.codex[type] || 0;
+    let wingNew = false;
     if (prev === 0) {
       save.codex[type] = star;
       persist();
@@ -1178,6 +1234,86 @@
       save.codex[type] = star;
       persist();
     }
+    // v3.7 — 한 번이라도 ★4(날개) 도달 → 영구 등록(localStorage). 다음 판부터 터치로 즉시 출전!
+    if (star >= 4 && !save.wings[type]) {
+      save.wings[type] = true;
+      persist();
+      wingNew = true;
+    }
+    return wingNew;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 🪽 v3.7 ★4 날개 출전 바 — ★4 달성 영웅을 터치 한 번으로 즉시 소환      */
+  /* ------------------------------------------------------------------ */
+  let wingBarSig = '';
+  function wingHeroes() { return D.HERO_ORDER.filter((h) => !!save.wings[h]); }
+  function wingUsesLeft(type) { return Math.max(0, WING_USES_PER_STAGE - (G.wingUses[type] || 0)); }
+
+  function renderWingBar(force) {
+    const bar = el('wingBar'), list = el('wingList');
+    if (!bar || !list) return;
+    const wt = el('wingTitle'); if (wt) wt.textContent = tr('wingBarTitle');
+    const heroes = wingHeroes();
+    bar.classList.toggle('wing-empty', !heroes.length);
+    if (!heroes.length) {
+      if (force || wingBarSig !== 'empty|' + lang()) {
+        wingBarSig = 'empty|' + lang();
+        list.innerHTML = `<span class="wing-hint">${tr('wingBarHint')}</span>`;
+      }
+      return;
+    }
+    const sig = lang() + '|' + heroes.map((h) => h + ':' + wingUsesLeft(h)).join(',');
+    if (!force && sig === wingBarSig) return;
+    wingBarSig = sig;
+    list.innerHTML = heroes.map((h) => {
+      const hd = D.HEROES[h];
+      const left = wingUsesLeft(h);
+      const cp = D.heroCp(h).toLocaleString('en-US');
+      return `<button type="button" class="wing-chip tier-${hd.tier}${left <= 0 ? ' used' : ''}" data-wing="${h}" style="--hc:${hd.glow}" aria-label="${tr('wingAria', { name: heroName(h), n: left })}">
+        <span class="wc-face"><img src="${hd.img}" alt="" draggable="false"><img class="wc-wings" src="assets/deco/deco-wings.png" alt="" draggable="false"></span>
+        <b class="wc-tier">${hd.tier}</b>
+        <i class="wc-uses">${left > 0 ? '×' + left : '0'}</i>
+        <em class="wc-cp">CP ${cp}</em>
+      </button>`;
+    }).join('');
+  }
+
+  function celebrateWing(type) {
+    renderWingBar(true);
+    toast(tr('wingRegisteredToast', { name: heroName(type) }), 'wing', 3600);
+    showBanner(tr('wingRegisteredBanner', { name: heroName(type) }), 2.3, 'wing');
+    try { sfx.victory(); } catch (e) { /* ignore */ }
+  }
+
+  function wingSummon(type) {
+    if (G.phase !== 'playing' && G.phase !== 'prep') return false;
+    if (!D.HEROES[type] || !save.wings[type]) return false;
+    if (wingUsesLeft(type) <= 0) {
+      toast(tr('wingEmptyToast'), 'wing', 1900);
+      try { sfx.deny(); } catch (e) { /* ignore */ }
+      return false;
+    }
+    const empties = [];
+    for (let i = 0; i < 16; i++) if (!G.grid[i]) empties.push(i);
+    if (!empties.length) { toast(tr('gridFull')); try { sfx.deny(); } catch (e) { /* ignore */ } bump(els.grid); return false; }
+    const slot = empties[Math.floor(Math.random() * empties.length)];
+    G.wingUses[type] = (G.wingUses[type] || 0) + 1;
+    G.grid[slot] = { type, star: 1, cd: 0.22 + Math.random() * 0.22 };
+    discover(type, 1);
+    try { sfx.summon(); sfx.coin(); } catch (e) { /* ignore */ }
+    renderGrid();
+    updateSelBar();
+    updateHud(true);
+    const tile = tileEl(slot);
+    if (tile) {
+      tile.classList.add('summon-pop', 'wing-pop');
+      setTimeout(() => { const t2 = tileEl(slot); if (t2) t2.classList.remove('summon-pop', 'wing-pop'); }, 560);
+    }
+    fxSpawn(slot, type, 1);
+    renderWingBar(true);
+    toast(tr('wingUseToast', { name: heroName(type) }), 'wing', 1300);
+    return true;
   }
 
   function doSummon() {
@@ -1223,13 +1359,14 @@
     G.grid[toIdx] = { type: b.type, star: nstar, cd: 0.15 };
     G.grid[fromIdx] = null;
     G.selected = -1;
-    discover(b.type, nstar);
+    const wingNew = discover(b.type, nstar);
     sfx.merge(nstar);
     renderGrid();
     updateSelBar();
     fxMerge(toIdx, b.type, nstar);
     toast(tr('mergedToast', { n: nstar, name: heroName(b.type) }), 'gold');
     if (nstar >= 4) { G.shake = Math.max(G.shake, nstar === 5 ? 6 : 3.5); G.flash = Math.max(G.flash, nstar === 5 ? 0.5 : 0.2); }
+    if (wingNew) celebrateWing(b.type);
     return true;
   }
 
@@ -1708,7 +1845,9 @@
   function heroStats(cell) {
     const def = D.HEROES[cell.type], st = def.stats, s = cell.star, m = G.mods;
     const sm = D.STAR_MULT[s - 1];
-    let dmg = st.dmg * sm * m.atk;
+    // v3.7 — 티어 배율: R ×1.00 · SR ×1.28~1.42 · SSR ×1.60~1.90 (공격력·스킬 계수에 곱, 공속은 spd 배율)
+    const tierMult = def.mult || 1, tierSpd = def.spd || 1;
+    let dmg = st.dmg * sm * m.atk * tierMult;
     let cd = st.cd;
     let splash = st.splash;
     let shots = 1, slow = st.slow || 0, slowDur = st.slowDur || 0, freeze = 0;
@@ -1729,7 +1868,7 @@
       default: break;
     }
     splash *= m.aoe;
-    cd /= m.atkspeed;
+    cd /= m.atkspeed * tierSpd;
     if (G.buffSpd > 0) cd /= (G.hasteMult || 1.3);
     return { dmg, cd: Math.max(0.12, cd), splash, shots, slow, slowDur, freeze, poisonDur, poisonMult, haste, hasteDur };
   }
@@ -2367,9 +2506,10 @@
   /* ------------------------------------------------------------------ */
   function cpValue() {
     let cp = 100 + (save.stageCleared || 0) * 30 + (angelLv() - 1) * 60;
-    D.HERO_ORDER.forEach((h) => { const mx = save.codex[h] || 0; if (mx > 0) cp += 25 + mx * 18; });
+    // v3.7 — 도감·보드 영웅 CP에 티어 배율 반영 (R ×1.00 · SR ×1.28~1.42 · SSR ×1.60~1.90)
+    D.HERO_ORDER.forEach((h) => { const mx = save.codex[h] || 0; if (mx > 0) cp += Math.round((25 + mx * 18) * (D.HEROES[h].mult || 1)); });
     if (G.phase !== 'title') {
-      for (let i = 0; i < 16; i++) { const c = G.grid[i]; if (c) cp += 20 + c.star * 34; }
+      for (let i = 0; i < 16; i++) { const c = G.grid[i]; if (c) cp += Math.round((20 + c.star * 34) * (D.HEROES[c.type].mult || 1)); }
       cp += Math.round(G.ult * 2);
       if (G.wallShield > 0) cp += 15;
     }
@@ -4093,6 +4233,7 @@
     if (window.SBMini && window.SBMini.refresh) window.SBMini.refresh();
     const cl = el('cpLbl'); if (cl) cl.textContent = tr('cpLabel');
     const sp = document.querySelector('#startBtn [data-i18n="startBtn"]'); if (sp) sp.textContent = tr('startBtn');
+    if (el('wingBar')) renderWingBar(true);
   }
   let openHeroId = null;
   function setLang(l) {
@@ -4165,6 +4306,12 @@
 
     // bottom controls
     els.summonBtn.addEventListener('click', doSummon);
+    // 🪽 v3.7 ★4 날개 출전 바 — 아이콘을 그냥 누르면 즉시 출전
+    const wl = el('wingList');
+    if (wl) wl.addEventListener('click', (e) => {
+      const b = e.target.closest ? e.target.closest('.wing-chip') : null;
+      if (b) wingSummon(b.dataset.wing);
+    });
     els.ultBtn.addEventListener('click', fireUlt);
     // 🧹 한 줄 지우기
     if (els.rowClearBtn) els.rowClearBtn.addEventListener('click', openRowClear);
@@ -4300,6 +4447,7 @@
         wallHP: Math.round(G.wallHP * 10) / 10, wallMax: G.wallMax, wallShield: G.wallShield, kills: G.kills, time: Math.round(G.time * 10) / 10,
         ult: Math.round(G.ult * 10) / 10, enemies: G.enemies.length, queue: G.spawnQueue.length, shots: G.shots.length,
         grid: G.grid.map((c) => (c ? { type: c.type, star: c.star } : null)),
+        wingUses: Object.assign({}, G.wingUses), wings: Object.assign({}, save.wings),
         deadlock: isGridDeadlocked(), rowMode: G.rowMode, rowPick: G.rowPick,
         selected: G.selected, lang: lang(), save: JSON.parse(JSON.stringify(save)), audio: audio.snapshot(),
         canvas: { w: CW, h: CH, wallY: WALL_Y, dpr: DPR },
@@ -4334,6 +4482,17 @@
       },
       hideTexts() { G.texts = []; },
       castActive(i) { return tryActiveSkill(i); },
+      wingTap(type) { return wingSummon(type); },
+      wingRender() { renderWingBar(true); },
+      heroInfo(type, star) {
+        const h = D.HEROES[type]; if (!h) return null;
+        const s = Math.max(1, Math.min(5, (star | 0) || 1));
+        const baseCell = { type, star: s };
+        const savedMods = G.mods; G.mods = makeMods();
+        const st = heroStats(baseCell);
+        G.mods = savedMods;
+        return { type, tier: h.tier, mult: h.mult, spd: h.spd, atk: D.heroAtk(type, s), cd: Math.round(st.cd * 1000) / 1000, dmg: Math.round(st.dmg * 100) / 100, skillDmg: Math.round(st.dmg * (2.5 + s * 0.55) * 100) / 100, cp: D.heroCp(type), unlock: h.unlock };
+      },
       setActCd(i, v) { G.actCd[i] = v; updateActUI(true); },
       healNow() { guardianHeal(); },
       setAngelLv(n) { save.angel.lv = clamp(n | 0, 1, 16); persist(); updateHud(true); },

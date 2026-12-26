@@ -1,4 +1,4 @@
-# ⚔️ 별빛 용병단 — STARLIGHT BRIGADE (v3.6)
+# ⚔️ 별빛 용병단 — STARLIGHT BRIGADE (v3.7)
 
 다온소프트(DAONSOFT) 7호 공식 게임 — **귀여운 SD 판타지 영웅 12종을 합체해 별빛 성벽을 지키는 100단계 머지 + 로그라이크 타워 디펜스**.
 정적 사이트(서버 0 · 외부 API 0) · 100% 무료 · 광고 0 · 가입 0 · 결제 0.
@@ -6,6 +6,13 @@
 - **라이브**: https://kiyoung762-design.github.io/starlight-brigade/
 - **개인정보처리방침**: https://kiyoung762-design.github.io/starlight-brigade/privacy.html
 
+
+## v3.7 — 매 스테이지 보드 리셋 · ★4 날개 영웅 즉시 출전 바 · 티어(R/SR/SSR) 능력치 차등
+
+- **🔄 매 스테이지 0에서 새 판**: 스테이지를 클리어하고 **다음 스테이지로 넘어갈 때마다 4×4 보드가 완전히 비워지고(영웅 0명)** 시작합니다. 시작 골드는 기본 **40G**(2회 소환분, STAGE 12+는 단계에 맞춘 합류 자금 40G+25G×초과분). 지금 판의 성벽 HP·궁극기·킬/시간·날개 사용 횟수도 새로 시작하고, **골드·다이아·해금 영웅·도감 ★기록·★4 날개·수호천사 레벨·축복·강화 등 영구 성장 데이터는 100% 보존**됩니다. 첫 4명 자동 편성과 합류 용병단 자동 지급은 제거(오직 내 손으로 소환·합체!). 스테이지 5·10 등 **해금 팝업에서 받은 ★2 영웅은 다음 판 보드에 ★2로 지급**되도록 보완.
+- **🪽 ★4 날개 출전 바**: 한 번이라도 **★4(날개)에 도달한 영웅은 `save.wings[heroId]=true`로 localStorage에 영구 등록**(기존 세이브는 도감 ★4 이상에서 자동 마이그레이션). 달성 순간 **`✨ [루나] ★4 날개 등록! 다음 판부터 터치로 즉시 출전 가능!`** 토스트 + **`🪽 ★4 날개 등록! 루나`** 배너. 전투 화면 보드 바로 위 슬림 바에 ★4 영웅들의 반짝이는 얼굴 아이콘(날개 장식·티어 배지·남은 횟수·CP)이 늘 떠 있고, **아이콘을 그냥 누르면 빈 칸에 ★1로 즉시 짠! 출전**(스테이지당 영웅 1명당 2회 무료, 소진 시 회색 처리·다음 판 리셋, 남은 적/빈 칸 없음 안내). ★4 영웅이 아직 없으면 바에 안내 문구 표시.
+- **🎖️ 영웅 티어(R / SR / SSR) 능력치 차등**: 기본 4종 **루나·포포·모모·설이 = R(스타터) ×1.00**, 중반 해금 **토리 1.28 · 삐요 1.32 · 나비 1.36 · 콩이 1.42 = SR(정예)**, 후반 해금 **곰돌 1.60 · 멜로 1.68 · 츠바키 1.78 · 코코 1.90 = SSR(전설)**. 배율은 **공격력·스킬 계수(일반 공격·액티브 스킬·궁극기 피해 모두)**에 곱해지고, 별도 **공속 배율**(1.00 / 1.06~1.10 / 1.12~1.18)이 쿨타임에 적용됩니다. **도감 카드·상세·★4 날개 출전 바**에 티어 배지(R 은빛 · SR 파랑 · SSR 황금)와 **CP(전투력)·ATK(★1 기준) 수치**를 한눈에 표시(예: 루나 R CP 958 · ATK 24 / 토리 SR CP 1,252 · ATK 48.6 / 츠바키 SSR CP 1,844 · ATK 58.7). 상단 HUD CP와 도감 CP도 티어 배율 반영. 해금 전 SSR 카드에도 배지와 `CP ???`를 보여 수집 동기 부여.
+- `sw.js` 캐시 `starlight-brigade-v6`, 쿼리 `?v=6`.
 
 ## v3.6 — 별빛 캡슐 머신 · 대형 소환 카드 · 아레나 칼날 디테일 · 한 줄 지우기
 
@@ -106,7 +113,7 @@ assets/deco/        마법진(금/청) · 별빛 왕관 · 천사 날개
 assets/ui/          캡슐 머신 · 다이얼 스프라이트 · RPG 보상 아이콘 10종 (코인·보석·깃털·별석·룬·조각·소환권·프레임·황금상자·불꽃)
 assets/fonts/       jua-subset.woff2 (Jua, OFL)
 assets/bgm-starlight.mp3 · icon-192/512 · apple-touch-icon · favicon · og-starlight.jpg
-manifest.json · sw.js (starlight-brigade-v5) · privacy.html · .nojekyll
+manifest.json · sw.js (starlight-brigade-v6) · privacy.html · .nojekyll
 ```
 
 ## 로컬에서 열기
@@ -117,7 +124,7 @@ python3 -m http.server 8793 --directory .
 
 ## 테스트용 공개 API
 - `window.__SB.snapshot()` — 현재 상태 JSON (phase, stage, gold, wallHP, grid, save, enemyList, fx 등).
-- `window.__SB.debug` — `setGrid(list) · rowOpen() · rowTap(r) · rowConfirm() · rowCancel() · deadlock() · giveGold(n) · addHero(type,star,i) · killAll() · clearQueue() · setTimeScale(x) · fillUlt() · setWall(n) · gotoStage(n) · nextStage() · confirmUnlock() · unlockAll() · unlockStage(n) · resetSave() · spawnBoss() · castBossSkill(kind) · stageEnemies(list) · forceCast(kind) · exportRun() · importRun(d) · setBossK(arr)`.
+- `window.__SB.debug` — `setGrid(list) · rowOpen() · rowTap(r) · rowConfirm() · rowCancel() · deadlock() · giveGold(n) · addHero(type,star,i) · killAll() · clearQueue() · setTimeScale(x) · fillUlt() · setWall(n) · gotoStage(n) · nextStage() · confirmUnlock() · unlockAll() · unlockStage(n) · resetSave() · spawnBoss() · castBossSkill(kind) · stageEnemies(list) · forceCast(kind) · exportRun() · importRun(d) · setBossK(arr) · wingTap(type) · wingRender() · heroInfo(type,star)`(v3.7).
 - `window.SBMini.snapshot()` — 허브/아레나/카드/캡슐/출석 상태 JSON. `window.SBMini._debug` — `capForce(rar) · capState() · capTap() · capShotDelay(ms) · arenaSetBlades(n) · arenaSpawn(kind) · arenaHurt(n) · cardDeckSet(types) · openScreen(k) · setArenaHero(h)`.
 - `window.SBSummon._debug` — `open() · pull(n) · pullWith(n, rarityList) · skip() · skipCutin() · flipAll() · state()`.
 
