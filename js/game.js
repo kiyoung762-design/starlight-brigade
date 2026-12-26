@@ -80,6 +80,7 @@
     prepT: 0, clearT: 0,
     mods: makeMods(),
     uid: 1, selected: -1,
+    rowMode: false, rowPick: -1, rowDeadlock: false,
     shake: 0, flash: 0, wallFlash: 0, hitstop: 0,
     timeScale: 1,
     blessingChoices: [],
@@ -132,6 +133,7 @@
     ['app', 'hud', 'chapNum', 'chapName', 'stageNum', 'goldNum', 'bgmBtn', 'sfxBtn', 'pauseBtn', 'wallFill', 'wallText', 'wallBar', 'enemyLeft',
       'stage', 'game', 'bossBar', 'bossName', 'bossFill', 'waveBanner', 'waveBannerText', 'bossWarning', 'prepStrip', 'prepText', 'startWaveBtn',
       'toast', 'gridWrap', 'grid', 'fxLayer', 'selBar', 'selText', 'sellBtn', 'cancelSelBtn', 'summonBtn', 'summonCost', 'ultBtn', 'ultFill', 'ultPct',
+      'rowClearBanner', 'rowClearBtn', 'rowClearTitle', 'rowClearSub', 'rowPickBar', 'rowPickTitle', 'rowPickFee', 'rowPickRows', 'rowPickConfirm', 'rowPickCancel', 'tidyBtn', 'tidyLbl',
       'titleOverlay', 'startBtn', 'stageBtn', 'codexBtn', 'bgmBtnTitle', 'sfxBtnTitle', 'titleHeroes', 'startStageLabel', 'titleStageText', 'titleStageFill', 'titleTitleBadge',
       'miniBtn', 'eventBtn', 'miniBtnTitle', 'eventBtnTitle', 'miniDot', 'eventDot', 'miniDotTitle', 'eventDotTitle', 'gemNum', 'bankGoldNum',
       'stageOverlay', 'stageList', 'stageClose', 'stageProgressText', 'stageProgressFill', 'stageTitles',
@@ -279,6 +281,7 @@
     if (force || hudCache.poor !== (G.gold < cost)) { hudCache.poor = G.gold < cost; els.summonBtn.classList.toggle('poor', G.gold < cost); }
     if (force) { els.chapNum.textContent = chLabel(G.chapter); els.chapName.textContent = chName(G.chapter); }
     updateCP(force);
+    if (G.phase === 'playing' || G.phase === 'prep') updateRowClearUI();
     const ab = el('angelBtn'); if (ab) { const lv = angelLv(); if (hudCache.angelLv !== lv) { hudCache.angelLv = lv; const lvEl = el('angelLvTag'); if (lvEl) lvEl.textContent = 'Lv.' + lv; } }
   }
   function updateUltUI() {
@@ -711,6 +714,7 @@
       G.wallHP = G.wallMax;
     }
     G.uid = 1; G.selected = -1;
+    G.rowMode = false; G.rowPick = -1; G.rowDeadlock = false; rowUiSig = '';
     G.shake = 0; G.flash = 0; G.wallFlash = 0; G.hitstop = 0;
     G.pendingNext = false; G.previewHero = null;
     G.tileAtkAt = {};
@@ -925,10 +929,10 @@
     let maxStar = 0;
     D.HERO_ORDER.forEach((h) => { if ((save.codex[h] || 0) > maxStar) maxStar = save.codex[h]; });
     els.clearMaxStar.textContent = '★' + Math.max(1, maxStar);
-    let rw = `<span>🪙 +${rewardGold}</span>`;
-    if (rewardGems > 0) rw += `<span>💎 +${rewardGems}</span>`;
-    if (isBoss) rw += `<b>${tr('bossReward')}</b>`;
-    if (titleGot) rw += `<span>🏅 ${titleGot[lang()]}</span>`;
+    let rw = `<span class="cr-item"><img src="assets/ui/icon-coin.png" alt="" draggable="false"><b>+${rewardGold}</b><em>${tr('goldLabel')}</em></span>`;
+    if (rewardGems > 0) rw += `<span class="cr-item"><img src="assets/ui/icon-diamond.png" alt="" draggable="false"><b>+${rewardGems}</b><em>${tr('gemsLabel')}</em></span>`;
+    if (isBoss) rw += `<b class="cr-boss">${tr('bossReward')}</b>`;
+    if (titleGot) rw += `<span class="cr-item cr-title"><span class="cr-emoji" aria-hidden="true">🏅</span><b>${titleGot[lang()]}</b></span>`;
     els.clearReward.innerHTML = rw;
     // 다음 해금 안내
     const unlockHero = firstClear ? D.UNLOCK_BY_STAGE[s] : null;
@@ -1142,10 +1146,11 @@
     }
     for (let i = 0; i < 16; i++) {
       const c = G.grid[i];
-      if (!c) { html += `<div class="tile empty" data-i="${i}"></div>`; continue; }
+      const rcCls = G.rowMode ? (Math.floor(i / 4) === G.rowPick ? ' rc-pick' : ' rc-dim') : '';
+      if (!c) { html += `<div class="tile empty${rcCls}" data-i="${i}"></div>`; continue; }
       const h = D.HEROES[c.type];
       const cd = Math.max(0, G.actCd[i] || 0), cdm = actCdMax(c), ready = cd <= 0;
-      html += `<div class="tile occupied t${c.star} hero-${c.type}${G.selected === i ? ' sel' : ''}${G.debuffs[i] > 0 ? ' cursed' : ''}${pairSet[i] ? ' merge-hint' : ''}${ready ? ' act-ready' : ''}" data-i="${i}" style="--hc:${h.glow};--cd:${Math.round((1 - cd / cdm) * 100)}%">
+      html += `<div class="tile occupied t${c.star} hero-${c.type}${G.selected === i ? ' sel' : ''}${G.debuffs[i] > 0 ? ' cursed' : ''}${pairSet[i] ? ' merge-hint' : ''}${ready ? ' act-ready' : ''}${rcCls}${G.rowMode && G.rowDeadlock ? ' rc-dead' : ''}" data-i="${i}" style="--hc:${h.glow};--cd:${Math.round((1 - cd / cdm) * 100)}%">
         ${tierInnerHTML(c.type, c.star)}
         <i class="act-ring" aria-hidden="true"></i>
         <span class="wa wa-${c.type}" aria-hidden="true"></span>
@@ -1230,6 +1235,7 @@
 
   function handleTap(i) {
     if (G.phase !== 'playing' && G.phase !== 'prep') return;
+    if (G.rowMode) { rowPickTap(Math.floor(i / 4)); return; }
     // 영웅 탭 → 해당 영웅의 고유 액티브 스킬 발동(쿨타임이 찼을 때)
     if (G.grid[i] && G.phase === 'playing' && (G.actCd[i] || 0) <= 0) tryActiveSkill(i);
     if (G.selected < 0) {
@@ -1264,6 +1270,153 @@
     renderGrid(); updateSelBar(); updateHud(true);
   }
 
+  /* ------------------------------------------------------------------ */
+  /* 🧹 한 줄 지우기 (v3.6) — 16칸 만석 + 합체 불가 교착 탈출           */
+  /* ------------------------------------------------------------------ */
+  const ROW_REFUND = [12, 28, 60, 130, 260];   // ★1..★5 전액 환급 기준
+  const ROW_TIDY_RATE = 0.6;                   // 교착이 아닌 일반 정리는 60% 환급
+  let rowUiSig = '';
+  function isGridDeadlocked() {
+    let full = true, mergeable = false;
+    for (let i = 0; i < 16; i++) {
+      const a = G.grid[i];
+      if (!a) { full = false; continue; }
+      if (a.star >= 5) continue;
+      for (let j = i + 1; j < 16; j++) {
+        const b = G.grid[j];
+        if (b && b.type === a.type && b.star === a.star && b.star < 5) mergeable = true;
+      }
+    }
+    return full && !mergeable;
+  }
+  function rowHasAny(row) { for (let c = 0; c < 4; c++) if (G.grid[row * 4 + c]) return true; return false; }
+  function rowRefundOf(row, full) {
+    let total = 0, cells = 0;
+    for (let c = 0; c < 4; c++) {
+      const cell = G.grid[row * 4 + c]; if (!cell) continue;
+      cells++;
+      const base = ROW_REFUND[clamp(cell.star, 1, 5) - 1] || 12;
+      total += full ? base : Math.floor(base * ROW_TIDY_RATE);
+    }
+    return { total: total, cells: cells };
+  }
+  function recommendRow() {
+    // 별이 가장 낮은 줄 (합계 최소) — 동점이면 더 아래 줄
+    let best = -1, bestScore = Infinity;
+    for (let r = 0; r < 4; r++) {
+      let s = 0, n = 0;
+      for (let c = 0; c < 4; c++) { const cell = G.grid[r * 4 + c]; if (cell) { s += cell.star; n++; } }
+      if (!n) continue;
+      if (s <= bestScore) { bestScore = s; best = r; }
+    }
+    return best;
+  }
+  function updateRowClearUI() {
+    if (!els.rowClearBanner) return;
+    const active = (G.phase === 'playing' || G.phase === 'prep');
+    const dead = active ? isGridDeadlocked() : false;
+    G.rowDeadlock = dead;
+    const hasAny = G.grid.some(function (c) { return !!c; });
+    const sig = [active, dead, G.rowMode, G.rowPick, hasAny, G.selected].join('|');
+    if (sig === rowUiSig) return;
+    rowUiSig = sig;
+    els.rowClearBanner.hidden = !(active && dead && !G.rowMode);
+    if (els.tidyBtn) {
+      els.tidyBtn.hidden = !active;
+      els.tidyBtn.disabled = !hasAny && !G.rowMode;
+      els.tidyBtn.classList.toggle('urge', active && dead && !G.rowMode);
+      els.tidyBtn.classList.toggle('on', G.rowMode);
+      if (els.tidyLbl) els.tidyLbl.textContent = tr('rowClearTidy');
+    }
+    if (els.rowClearTitle) els.rowClearTitle.textContent = tr('rowClearTitle');
+    if (els.rowClearSub) els.rowClearSub.textContent = tr('rowClearDeadlockSub');
+    if (els.rowPickCancel) els.rowPickCancel.textContent = tr('rowPickCancel');
+    if (G.rowMode && active) { els.selBar.hidden = true; }
+    els.rowPickBar.hidden = !(G.rowMode && active);
+    if (G.rowMode && active) {
+      els.rowPickTitle.textContent = tr('rowPickTitle');
+      els.rowPickFee.textContent = G.rowDeadlock ? tr('rowClearFeeDead') : tr('rowClearFeeNormal');
+      const btns = els.rowPickRows.querySelectorAll('.rp-row');
+      for (let r = 0; r < 4; r++) {
+        const b = btns[r]; if (!b) continue;
+        const any = rowHasAny(r);
+        const rf = rowRefundOf(r, G.rowDeadlock);
+        b.classList.toggle('sel', G.rowPick === r);
+        b.disabled = !any;
+        b.innerHTML = `<b>${tr('rowPickRow', { n: r + 1 })}</b><i>${tr('rowPickRefund', { g: rf.total })}</i>`;
+      }
+      const anySel = G.rowPick >= 0 && rowHasAny(G.rowPick);
+      const rf = anySel ? rowRefundOf(G.rowPick, G.rowDeadlock).total : 0;
+      els.rowPickConfirm.disabled = !anySel;
+      els.rowPickConfirm.textContent = anySel ? tr('rowPickConfirm', { n: G.rowPick + 1, g: rf }) : tr('rowPickTitle');
+      els.rowPickConfirm.classList.toggle('dead', G.rowDeadlock);
+    }
+  }
+  function openRowClear() {
+    if (G.phase !== 'playing' && G.phase !== 'prep') return;
+    if (G.rowMode) { closeRowClear(); return; }
+    if (!G.grid.some(function (c) { return !!c; })) { toast(tr('rowPickNoGrid')); sfx.deny(); return; }
+    G.rowDeadlock = isGridDeadlocked();
+    G.rowMode = true; G.rowPick = recommendRow();
+    if (G.selected >= 0) G.selected = -1;
+    rowUiSig = '';
+    renderGrid(); updateSelBar(); updateRowClearUI();
+    try { sfx.select(); } catch (e) { /* ignore */ }
+  }
+  function closeRowClear() {
+    if (!G.rowMode) return;
+    G.rowMode = false; G.rowPick = -1; rowUiSig = '';
+    renderGrid(); updateSelBar(); updateRowClearUI();
+    try { sfx.select(); } catch (e) { /* ignore */ }
+  }
+  function rowPickTap(row) {
+    if (!G.rowMode) return;
+    if (!rowHasAny(row)) { toast(tr('rowPickEmpty')); sfx.deny(); return; }
+    if (G.rowPick === row) { confirmRowClear(); return; }
+    G.rowPick = row; rowUiSig = '';
+    renderGrid(); updateRowClearUI();
+    try { sfx.select(); } catch (e) { /* ignore */ }
+  }
+  function fxRowClear(row, dead) {
+    const t0 = tileEl(row * 4), { r, tw, th } = tileMetrics(), wr = els.gridWrap.getBoundingClientRect();
+    if (!t0) return;
+    const bar = document.createElement('div');
+    bar.className = 'fx-rowclear' + (dead ? ' dead' : '');
+    bar.style.left = (r.left - wr.left) + 'px'; bar.style.top = (r.top - wr.top + row * (th + GAP)) + 'px';
+    bar.style.width = r.width + 'px'; bar.style.height = th + 'px';
+    els.fxLayer.appendChild(bar); setTimeout(() => bar.remove(), 680);
+    for (let c = 0; c < 4; c++) {
+      const idx = row * 4 + c, cell = G.grid[idx]; if (!cell) continue;
+      const p = tileCenter(idx);
+      const ring = document.createElement('div'); ring.className = 'fx-ring s' + clamp(cell.star, 1, 5);
+      ring.style.left = p.x + 'px'; ring.style.top = p.y + 'px'; ring.style.setProperty('--hc', D.HEROES[cell.type].glow);
+      els.fxLayer.appendChild(ring); setTimeout(() => ring.remove(), 700);
+      for (let k = 0; k < 10; k++) {
+        const sp = document.createElement('i'); sp.className = 'fx-part';
+        sp.style.left = p.x + 'px'; sp.style.top = p.y + 'px';
+        const a = Math.random() * Math.PI * 2, dist = 28 + Math.random() * 48;
+        sp.style.setProperty('--dx', Math.cos(a) * dist + 'px'); sp.style.setProperty('--dy', Math.sin(a) * dist + 'px');
+        sp.style.setProperty('--hc', D.HEROES[cell.type].glow);
+        els.fxLayer.appendChild(sp); setTimeout(() => sp.remove(), 760);
+      }
+    }
+  }
+  function confirmRowClear() {
+    if (!G.rowMode || G.rowPick < 0) return;
+    const row = G.rowPick;
+    if (!rowHasAny(row)) { toast(tr('rowPickEmpty')); sfx.deny(); return; }
+    const dead = isGridDeadlocked();
+    const rf = rowRefundOf(row, dead);
+    fxRowClear(row, dead);
+    for (let c = 0; c < 4; c++) G.grid[row * 4 + c] = null;
+    G.gold += rf.total; G.goldEarned += rf.total;
+    G.rowMode = false; G.rowPick = -1; G.selected = -1; rowUiSig = '';
+    G.flash = Math.max(G.flash, 0.22); G.shake = Math.max(G.shake, 3.5);
+    try { sfx.merge(3); sfx.coin(); } catch (e) { /* ignore */ }
+    toast(tr('rowClearDone', { n: rf.total }), 'gold');
+    renderGrid(); updateSelBar(); updateHud(true); updateRowClearUI();
+  }
+
   /* ---------- drag & drop ---------- */
   let drag = null;
   function tileMetrics() {
@@ -1285,12 +1438,19 @@
     const tile = e.target.closest ? e.target.closest('.tile') : null;
     if (!tile) return;
     const i = +tile.dataset.i;
+    if (G.rowMode) {
+      drag = { id: e.pointerId, from: i, x0: e.clientX, y0: e.clientY, active: false, ghost: null, over: -1, rowPick: true };
+      try { els.grid.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      e.preventDefault();
+      return;
+    }
     drag = { id: e.pointerId, from: i, x0: e.clientX, y0: e.clientY, active: false, ghost: null, over: -1 };
     try { els.grid.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
     e.preventDefault();
   }
   function onGridMove(e) {
     if (!drag || e.pointerId !== drag.id) return;
+    if (drag.rowPick) return;
     const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
     if (!drag.active && G.grid[drag.from] && (Math.abs(dx) > 7 || Math.abs(dy) > 7)) startDrag(e);
     if (!drag.active) return;
@@ -1350,6 +1510,7 @@
   function onGridUp(e) {
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag; drag = null;
+    if (d.rowPick) { rowPickTap(Math.floor(d.from / 4)); return; }
     if (d.active) finishDrag(d, e);
     else handleTap(d.from);
   }
@@ -2227,13 +2388,16 @@
   }
   let cpRollRaf = 0;
   function cpPopup(delta) {
-    const pop = el('cpPop'); const num = el('cpNum');
-    if (!pop || !num || delta <= 0) return;
+    // v3.6 — 상단 칩 줄을 가리던 플로팅 '전투력' 텍스트 제거: CP 칩 자체가 톡 튀며 빛난다
+    const pop = el('cpPop');
+    if (pop) { pop.classList.remove('show'); pop.textContent = ''; pop.hidden = true; }
+    const chip = document.querySelector('.cp-chip');
+    if (chip && delta > 0) { chip.classList.remove('cp-bump'); void chip.offsetWidth; chip.classList.add('cp-bump'); }
+    const num = el('cpNum');
+    if (!num || delta <= 0) return;
     const target = cpValue();
     const from = Math.max(0, target - delta);
-    pop.textContent = '전투력 ▲ +' + delta.toLocaleString('en-US') + '!'; pop.dataset.i18n = '';
-    pop.classList.remove('show'); void pop.offsetWidth; pop.classList.add('show');
-    clearTimeout(cpPopup._t); cpPopup._t = setTimeout(() => pop.classList.remove('show'), 1300);
+    clearTimeout(cpPopup._t); cpPopup._t = setTimeout(() => { if (chip) chip.classList.remove('cp-bump'); }, 700);
     cancelAnimationFrame(cpRollRaf);
     const t0 = performance.now();
     const tick = (now) => {
@@ -4002,6 +4166,15 @@
     // bottom controls
     els.summonBtn.addEventListener('click', doSummon);
     els.ultBtn.addEventListener('click', fireUlt);
+    // 🧹 한 줄 지우기
+    if (els.rowClearBtn) els.rowClearBtn.addEventListener('click', openRowClear);
+    if (els.tidyBtn) els.tidyBtn.addEventListener('click', openRowClear);
+    if (els.rowPickRows) els.rowPickRows.addEventListener('click', (e) => {
+      const b = e.target.closest ? e.target.closest('.rp-row') : null;
+      if (b && !b.disabled) rowPickTap(+b.dataset.row);
+    });
+    if (els.rowPickConfirm) els.rowPickConfirm.addEventListener('click', confirmRowClear);
+    if (els.rowPickCancel) els.rowPickCancel.addEventListener('click', closeRowClear);
     els.sellBtn.addEventListener('click', sellSelected);
     els.cancelSelBtn.addEventListener('click', () => { clearSelection(); renderGrid(); updateSelBar(); audio.select(); });
     els.startWaveBtn.addEventListener('click', () => { if (G.phase === 'prep') { G.prepT = 0; startWave(); } });
@@ -4127,6 +4300,7 @@
         wallHP: Math.round(G.wallHP * 10) / 10, wallMax: G.wallMax, wallShield: G.wallShield, kills: G.kills, time: Math.round(G.time * 10) / 10,
         ult: Math.round(G.ult * 10) / 10, enemies: G.enemies.length, queue: G.spawnQueue.length, shots: G.shots.length,
         grid: G.grid.map((c) => (c ? { type: c.type, star: c.star } : null)),
+        deadlock: isGridDeadlocked(), rowMode: G.rowMode, rowPick: G.rowPick,
         selected: G.selected, lang: lang(), save: JSON.parse(JSON.stringify(save)), audio: audio.snapshot(),
         canvas: { w: CW, h: CH, wallY: WALL_Y, dpr: DPR },
         enemyList: G.enemies.map((e) => ({ kind: e.kind, x: Math.round(e.x), y: Math.round(e.y), size: Math.round(e.size), hp: Math.round(e.hp), maxHp: Math.round(e.maxHp), boss: e.isBoss ? e.bossType : null, variant: e.variant || null, cast: e.cast ? e.cast.skill : null, shield: Math.round(e.shieldHp || 0), enrage: Math.round((e.enrageT || 0) * 10) / 10 })),
@@ -4185,6 +4359,20 @@
       unlockStage(n) { save.stageCleared = Math.max(save.stageCleared || 0, n); persist(); if (window.SBMini && window.SBMini.refresh) window.SBMini.refresh(); },
       resetSave() { save = defaultSave(); persist(); if (window.SBMini && window.SBMini.refresh) window.SBMini.refresh(); },
       tapCell(i) { handleTap(i); },
+      setGrid(list) {
+        G.rowMode = false; G.rowPick = -1; G.selected = -1; rowUiSig = '';
+        for (let i = 0; i < 16; i++) {
+          const it = list[i];
+          if (it) { G.grid[i] = { type: it[0], star: it[1], cd: 0.2 }; discover(it[0], it[1]); }
+          else G.grid[i] = null;
+        }
+        renderGrid(); updateSelBar(); updateHud(true); updateRowClearUI();
+      },
+      rowOpen() { openRowClear(); },
+      rowTap(r) { rowPickTap(r); },
+      rowConfirm() { confirmRowClear(); },
+      rowCancel() { closeRowClear(); },
+      deadlock() { return isGridDeadlocked(); },
       spawnBoss() { spawnEnemy({ kind: D.CHAPTERS[G.chapter].boss, boss: 'final' }); },
       castBossSkill(kind) { const b = G.enemies.find((e) => e.isBoss); if (b) { b.bossSkillCd = 0.01; b.cast = { skill: kind || 'bquake', t: 0, dur: 0.8, targets: [{ x: laneX(1) }, { x: laneX(2) }] }; pushEffect({ type: 'mtele', x: laneX(1), y: wallTopY() - 10, r: 44, t: 0, dur: 0.8 }); } },
       stageEnemies(list) {

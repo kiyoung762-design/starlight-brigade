@@ -29,15 +29,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=4">
-  <script src="js/data.js?v=4" defer></script>
-  <script src="js/i18n.js?v=4" defer></script>
-  <script src="js/audio.js?v=4" defer></script>
-  <script src="js/projectiles.js?v=4" defer></script>
-  <script src="js/net.js?v=4" defer></script>
-  <script src="js/mini.js?v=4" defer></script>
-  <script src="js/summon.js?v=4" defer></script>
-  <script src="js/game.js?v=4" defer></script>
+  <link rel="stylesheet" href="styles.css?v=5">
+  <script src="js/data.js?v=5" defer></script>
+  <script src="js/i18n.js?v=5" defer></script>
+  <script src="js/audio.js?v=5" defer></script>
+  <script src="js/projectiles.js?v=5" defer></script>
+  <script src="js/net.js?v=5" defer></script>
+  <script src="js/mini.js?v=5" defer></script>
+  <script src="js/summon.js?v=5" defer></script>
+  <script src="js/game.js?v=5" defer></script>
 </head>
 <body>
   <div class="app mode-title" id="app">
@@ -119,6 +119,26 @@
 
     <!-- ===== 하단 조작 ===== -->
     <section class="controls" id="controls">
+      <div class="rowclear-banner" id="rowClearBanner" hidden>
+        <button type="button" id="rowClearBtn" class="rowclear-btn">
+          <span class="rc-brush" aria-hidden="true">🧹</span>
+          <span class="rc-txt"><b id="rowClearTitle">한 줄 지우기</b><em id="rowClearSub">교착 상태! 합체할 쌍이 없어요</em></span>
+          <span class="rc-go" aria-hidden="true">▶</span>
+        </button>
+      </div>
+      <div class="rowpick-bar" id="rowPickBar" hidden>
+        <div class="rp-head"><span id="rowPickTitle">지울 가로줄을 고르세요</span><span class="rp-fee" id="rowPickFee">교착 100% · 일반 60% 환급</span></div>
+        <div class="rp-rows" id="rowPickRows">
+          <button type="button" class="rp-row" data-row="0"><b>1줄</b><i>+0G</i></button>
+          <button type="button" class="rp-row" data-row="1"><b>2줄</b><i>+0G</i></button>
+          <button type="button" class="rp-row" data-row="2"><b>3줄</b><i>+0G</i></button>
+          <button type="button" class="rp-row" data-row="3"><b>4줄</b><i>+0G</i></button>
+        </div>
+        <div class="rp-actions">
+          <button type="button" class="rp-confirm" id="rowPickConfirm">지우기</button>
+          <button type="button" class="rp-cancel" id="rowPickCancel">취소</button>
+        </div>
+      </div>
       <div class="sel-bar" id="selBar" hidden>
         <span class="sel-text" id="selText">선택</span>
         <button type="button" id="sellBtn" class="sell-btn">해고 +10G</button>
@@ -129,6 +149,10 @@
           <span class="sb-ico" aria-hidden="true">✨</span>
           <span class="sb-label" data-i18n="summon">소환</span>
           <span class="sb-cost" id="summonCost">20G</span>
+        </button>
+        <button type="button" id="tidyBtn" class="btn-tidy" aria-label="Tidy row">
+          <span class="tidy-ico" aria-hidden="true">🧹</span>
+          <span class="tidy-lbl" id="tidyLbl">정리</span>
         </button>
         <button type="button" id="ultBtn" class="btn-ult" disabled>
           <span class="ult-ring"><i id="ultFill"></i></span>
@@ -416,7 +440,7 @@
       <div class="jackpot-mask" id="jackpotMask" hidden>
         <div class="jackpot-box">
           <div class="jackpot-rays" aria-hidden="true"></div>
-          <div class="jackpot-chest" aria-hidden="true"><span>★</span></div>
+          <div class="jackpot-chest" aria-hidden="true"><img src="assets/ui/icon-chest.png" alt="" draggable="false"></div>
           <div class="jackpot-title" data-i18n="jackpotTitle">JACKPOT!</div>
           <div class="jackpot-sub" data-i18n="jackpotSub">★황금 별빛 상자</div>
           <div class="jackpot-reward" id="jackpotReward"></div>
@@ -426,7 +450,7 @@
       </div>
     </section>
 
-    <!-- ===== 매일 별빛 캡슐 ===== -->
+    <!-- ===== 매일 별빛 캡슐 (v3.6 유리돔 머신) ===== -->
     <section class="overlay panel-overlay mini-panel capsule-overlay" id="capsuleOverlay" hidden>
       <div class="panel-head">
         <button type="button" class="close-btn" id="capsuleBack" aria-label="Back">←</button>
@@ -434,17 +458,39 @@
         <span class="mini-free" id="capsuleFree">오늘 남은 6/6</span>
       </div>
       <div class="capsule-scroll">
-        <div class="capsule-machine">
-          <div class="cap-dome" id="capDome">
-            <div class="cap-shine" aria-hidden="true"></div>
+        <div class="cap-scene" id="capScene">
+          <div class="cap-aurora" aria-hidden="true"></div>
+          <div class="cap-stage" id="capStage">
+            <div class="cap-machine" id="capMachine">
+              <img class="cap-machine-img" src="assets/ui/capsule-machine.png" alt="" draggable="false">
+              <div class="cap-balls" id="capBalls" aria-hidden="true"></div>
+              <div class="cap-dome-glint" aria-hidden="true"></div>
+              <div class="cap-dial-glow" id="capDialGlow" aria-hidden="true"></div>
+              <img class="cap-dial-sprite" id="capDial" src="assets/ui/capsule-dial.png" alt="" draggable="false">
+              <div class="cap-flap" id="capFlap" aria-hidden="true"></div>
+            </div>
+            <div class="cap-rays" id="capRays" aria-hidden="true"></div>
+            <div class="cap-burst" id="capBurst" aria-hidden="true"></div>
           </div>
-          <div class="cap-neck" aria-hidden="true"></div>
-          <div class="cap-base" aria-hidden="true"><span class="cap-wheel"></span><span class="cap-chute" id="capChute"></span></div>
-          <div class="cap-burst" id="capBurst" aria-hidden="true"></div>
+          <div class="cap-fx" id="capFx" aria-hidden="true"></div>
+          <div class="cap-card" id="capCard" hidden></div>
+          <div class="cap-reward" id="capsuleReward"><span data-i18n="capsuleHint">버튼을 눌러 오늘의 별빛 캡슐을 열어 보세요!</span></div>
         </div>
-        <div class="capsule-reward" id="capsuleReward"><span data-i18n="capsuleHint">버튼을 눌러 오늘의 별빛 캡슐을 열어 보세요!</span></div>
         <button type="button" class="btn-primary capsule-btn" id="capsuleBtn">캡슐 뽑기</button>
+        <div class="cap-info">
+          <span class="cap-info-chip"><i aria-hidden="true">🎟</i> <b id="capLeftInfo">오늘 남은 6/6</b></span>
+          <span class="cap-info-chip"><i aria-hidden="true">⏳</i> <b id="capResetInfo">리셋까지 --:--</b></span>
+          <button type="button" class="cap-info-chip cap-rates-btn" id="capRatesBtn"><span aria-hidden="true">📜</span> <span data-i18n="capsuleRates">확률</span></button>
+        </div>
         <div class="capsule-wallet"><span>💎 <b id="capsuleGem">0</b></span><span>🪙 <b id="capsuleGold">0</b></span></div>
+      </div>
+      <div class="cap-rates" id="capRates" hidden>
+        <div class="cap-rates-box">
+          <h3 id="capRatesTitle">별빛 캡슐 확률표</h3>
+          <div class="sum-rates-list" id="capRatesList"></div>
+          <p class="sum-rates-note" id="capRatesNote"></p>
+          <button type="button" class="btn-primary" id="capRatesOk">확인</button>
+        </div>
       </div>
     </section>
 

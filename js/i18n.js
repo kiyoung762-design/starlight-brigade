@@ -39,7 +39,17 @@ window.SB_I18N = {
     s2aHint: '별의 축복을 부르는 사제', s2bHint: '작은 드래곤과 함께 싸우는 기사',
     comingSoonBadge: 'Coming Soon',
     tapDeselect: '다른 칸을 탭하면 이동 · 같은 용병이면 합체!',
-    soldHero: '{name} 해고 +{n}G', waveShort: 'W{n}'
+    soldHero: '{name} 해고 +{n}G', waveShort: 'W{n}',
+    okLabel: '확인',
+    rowClearTitle: '한 줄 지우기', rowClearTidy: '정리',
+    rowClearDeadlockSub: '교착 상태! 합체할 쌍이 없어 한 줄을 비워 주세요',
+    rowPickTitle: '지울 가로줄을 고르세요', rowPickHint: '한 번 더 탭하면 확정!',
+    rowPickRow: '{n}줄', rowPickRefund: '+{g}G', rowPickConfirm: '{n}줄 지우기 +{g}G', rowPickCancel: '취소',
+    rowPickEmpty: '빈 줄은 지울 수 없어요', rowPickNoGrid: '지울 영웅이 없어요',
+    rowClearDone: '한 줄 정리! +{n}G 환급',
+    rowClearFeeDead: '교착 탈출 · 100% 환급', rowClearFeeNormal: '일반 정리 · 60% 환급',
+    deadlockToast: '교착 상태! 🧹 한 줄 지우기로 탈출하세요',
+    cpUp: '전투력 ▲ +{n}!'
   },
   en: {
     tagline: 'Merge cute heroes and guard the starlight wall!',
@@ -80,7 +90,17 @@ window.SB_I18N = {
     s2aHint: 'A priest who calls down star blessings', s2bHint: 'A knight who fights beside a baby dragon',
     comingSoonBadge: 'Coming Soon',
     tapDeselect: 'Tap another tile to move · same hero merges!',
-    soldHero: '{name} dismissed +{n}G', waveShort: 'W{n}'
+    soldHero: '{name} dismissed +{n}G', waveShort: 'W{n}',
+    okLabel: 'OK',
+    rowClearTitle: 'Clear a Row', rowClearTidy: 'Tidy',
+    rowClearDeadlockSub: 'Deadlock! No pairs to merge — clear a row to escape',
+    rowPickTitle: 'Pick a row to clear', rowPickHint: 'Tap again to confirm!',
+    rowPickRow: 'Row {n}', rowPickRefund: '+{g}G', rowPickConfirm: 'Clear row {n} +{g}G', rowPickCancel: 'Cancel',
+    rowPickEmpty: 'Empty rows cannot be cleared', rowPickNoGrid: 'Nothing to clear',
+    rowClearDone: 'Row cleared! +{n}G refunded',
+    rowClearFeeDead: 'Deadlock rescue · 100% refund', rowClearFeeNormal: 'Manual tidy · 60% refund',
+    deadlockToast: 'Deadlock! Escape with 🧹 Clear a Row',
+    cpUp: 'CP ▲ +{n}!'
   },
   ja: {
     tagline: 'かわいいヒーローを融合して星明かりの城壁を守れ！',
@@ -121,7 +141,17 @@ window.SB_I18N = {
     s2aHint: '星の祝福を呼ぶ司祭', s2bHint: '小さなドラゴンと戦う騎士',
     comingSoonBadge: 'Coming Soon',
     tapDeselect: '別のマスをタップで移動 · 同じヒーローなら融合！',
-    soldHero: '{name} 解雇 +{n}G', waveShort: 'W{n}'
+    soldHero: '{name} 解雇 +{n}G', waveShort: 'W{n}',
+    okLabel: '確認',
+    rowClearTitle: '一行消す', rowClearTidy: '整理',
+    rowClearDeadlockSub: '膠着状態！融合できるペアがない — 一行を空けよう',
+    rowPickTitle: '消す横一列を選んでください', rowPickHint: 'もう一度タップで確定！',
+    rowPickRow: '{n}行', rowPickRefund: '+{g}G', rowPickConfirm: '{n}行消す +{g}G', rowPickCancel: 'キャンセル',
+    rowPickEmpty: '空の行は消せません', rowPickNoGrid: '消すヒーローがいません',
+    rowClearDone: '一行整理！+{n}G 返還',
+    rowClearFeeDead: '膠着脱出 · 100% 返還', rowClearFeeNormal: '通常整理 · 60% 返還',
+    deadlockToast: '膠着状態！🧹 一行消すで脱出しよう',
+    cpUp: '戦闘力 ▲ +{n}!'
   }
 };
 

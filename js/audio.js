@@ -277,6 +277,42 @@
       });
     }
 
+    /* ---------- v3.6 캡슐 머신 기계식 사운드 ---------- */
+    // 찰칵! 드르르륵! — 톱니가 한 칸씩 걸리는 래칫(ratchet) 클릭 연타
+    ratchet(ticks) {
+      if (!this.ctx || !this.sfxOn) return;
+      const n = ticks || 12;
+      for (let i = 0; i < n; i++) {
+        const dl = i * 0.062;
+        this.noise({ delay: dl, dur: 0.028, type: 'bandpass', freq: 2600 + (i % 2) * 700, q: 2.2, vol: 0.075 });
+        this.tone({ freq: 190 + (i % 4) * 46, to: 70, delay: dl, dur: 0.04, type: 'square', vol: 0.045, attack: 0.001 });
+        this.tone({ freq: 900 + (i % 3) * 220, delay: dl, dur: 0.02, type: 'triangle', vol: 0.03 });
+      }
+      // 마지막 '찰칵' — 낮게 한 번 찍어 준다
+      this.tone({ freq: 140, to: 60, delay: n * 0.062, dur: 0.09, type: 'square', vol: 0.06 });
+      this.noise({ delay: n * 0.062, dur: 0.05, type: 'lowpass', freq: 900, vol: 0.09 });
+    }
+
+    // 통! 통! 데구르르 — 캡슐이 배출구에서 굴러 떨어지는 둔탁한 통 소리
+    capsuleRoll() {
+      if (!this.ctx || !this.sfxOn) return;
+      const hits = [0, 0.22, 0.4, 0.53];
+      hits.forEach((dl, i) => {
+        const k = 1 - i * 0.16;
+        this.tone({ freq: 240 * k + 60, to: 90, delay: dl, dur: 0.11, type: 'sine', vol: 0.16 * k });
+        this.noise({ delay: dl, dur: 0.05, type: 'lowpass', freq: 700, vol: 0.09 * k });
+      });
+    }
+
+    // 쩍! — 캡슐이 반으로 갈라지는 소리
+    capsuleCrack() {
+      if (!this.ctx || !this.sfxOn) return;
+      this.noise({ dur: 0.09, type: 'highpass', freq: 1800, vol: 0.14 });
+      this.tone({ freq: 1300, to: 320, dur: 0.16, type: 'triangle', vol: 0.12 });
+      this.tone({ freq: 523.25, delay: 0.08, dur: 0.3, type: 'sine', vol: 0.08 });
+      this.tone({ freq: 783.99, delay: 0.14, dur: 0.34, type: 'sine', vol: 0.07 });
+    }
+
     /* ---------- BGM ---------- */
     setBgmEnabled(on) {
       this.bgmEnabled = !!on;

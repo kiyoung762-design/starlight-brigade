@@ -52,6 +52,7 @@
   const RANK = { N: 0, R: 1, SR: 2, SSR: 3, UR: 4 };
 
   let bridge = null, els = null, busy = false, phase = 'idle', results = [], revealed = 0, timers = [], pendingN = 0, lastPullBest = 'N';
+  let forcedRarities = null, cutinT = null;
 
   function tr(k, vars) {
     const L = bridge ? bridge.lang() : 'ko';
@@ -69,6 +70,14 @@
   function freeLeft() { const st = sumState(); return Math.max(0, FREE_PER_DAY - (st.freeUsed || 0)); }
 
   function pickRarity(st) {
+    // 디버그·스크린샷용 강제 등급 큐 (천장 수치는 그대로 반영)
+    if (forcedRarities && forcedRarities.length) {
+      const r = forcedRarities.shift();
+      if (r === 'UR') { st.pityUR = 0; st.pity = 0; }
+      else if (r === 'SSR') { st.pity = 0; st.pityUR = (st.pityUR || 0) + 1; }
+      else { st.pity = (st.pity || 0) + 1; st.pityUR = (st.pityUR || 0) + 1; }
+      return r;
+    }
     // 천장: UR 100회, SSR 50회 이내 확정
     st.pity = (st.pity || 0) + 1;
     st.pityUR = (st.pityUR || 0) + 1;
@@ -91,37 +100,38 @@
     const h = heroes[Math.floor(Math.random() * heroes.length)];
     const nm = bridge.heroName(h);
     const img = window.SB_DATA.HEROES[h].img;
+    const U = function (n) { return 'ui:' + n; };
     if (rarity === 'UR') {
       const pick = Math.random();
-      if (pick < 0.45) { bridge.addGems(200); bridge.addTicket(2); bridge.addFeather(8); return { r: 'UR', art: 'img:' + img, title: tr('rwBless'), sub: '💎 +200 · 🎟️ +2 · 🪙🕊️ +8', applied: true }; }
-      if (pick < 0.8) { bridge.setFreeHero(h); return { r: 'UR', art: 'img:' + img, title: tr('rwHeroMax', { name: nm }), sub: '🎟️ +2', applied: true, bonus: function () { bridge.addTicket(2); bridge.addFeather(5); } }; }
-      bridge.addGems(120); bridge.addFeather(10); return { r: 'UR', art: '🌟', title: tr('rwBless'), sub: '💎 +120 · 🕊️ +10', applied: true };
+      if (pick < 0.45) { bridge.addGems(200); bridge.addTicket(2); bridge.addFeather(8); return { r: 'UR', art: U('icon-rune.png'), title: tr('rwBless'), sub: tr('rwGem') + ' +200 · ' + tr('rwTicket') + ' ×2 · ' + tr('rwFeather') + ' +8', applied: true }; }
+      if (pick < 0.8) { bridge.setFreeHero(h); return { r: 'UR', art: 'img:' + img, title: tr('rwHeroMax', { name: nm }), sub: tr('rwTicket') + ' ×2 · ' + tr('rwFeather') + ' +5', applied: true, bonus: function () { bridge.addTicket(2); bridge.addFeather(5); } }; }
+      bridge.addGems(120); bridge.addFeather(10); return { r: 'UR', art: U('icon-feather.png'), title: tr('rwBless'), sub: tr('rwGem') + ' +120 · ' + tr('rwFeather') + ' +10', applied: true };
     }
     if (rarity === 'SSR') {
       const pick = Math.random();
-      if (pick < 0.3) { bridge.setFreeHero(h); return { r: 'SSR', art: 'img:' + img, title: tr('rwHero', { name: nm }), sub: '★2 소환권', applied: true }; }
-      if (pick < 0.6) { bridge.addGems(60); return { r: 'SSR', art: '💎', title: tr('rwGem'), sub: '+60', applied: true }; }
-      if (pick < 0.78) { bridge.addTicket(1); return { r: 'SSR', art: '🎟️', title: tr('rwTicket'), sub: '×1', applied: true }; }
-      if (pick < 0.9) { bridge.addFrame(); return { r: 'SSR', art: '✨', title: tr('rwFrame'), sub: '', applied: true }; }
-      bridge.addFeather(5); return { r: 'SSR', art: '🪶', title: tr('rwFeather'), sub: '+5', applied: true };
+      if (pick < 0.3) { bridge.setFreeHero(h); return { r: 'SSR', art: 'img:' + img, title: tr('rwHero', { name: nm }), sub: '★2', applied: true }; }
+      if (pick < 0.6) { bridge.addGems(60); return { r: 'SSR', art: U('icon-diamond.png'), title: tr('rwGem'), sub: '+60', applied: true }; }
+      if (pick < 0.78) { bridge.addTicket(1); return { r: 'SSR', art: U('icon-ticket.png'), title: tr('rwTicket'), sub: '×1', applied: true }; }
+      if (pick < 0.9) { bridge.addFrame(); return { r: 'SSR', art: U('icon-frame.png'), title: tr('rwFrame'), sub: '', applied: true }; }
+      bridge.addFeather(5); return { r: 'SSR', art: U('icon-feather.png'), title: tr('rwFeather'), sub: '+5', applied: true };
     }
     if (rarity === 'SR') {
       const pick = Math.random();
-      if (pick < 0.3) { bridge.addGems(18); return { r: 'SR', art: '💎', title: tr('rwGem'), sub: '+18', applied: true }; }
-      if (pick < 0.5) { bridge.addTicket(1); return { r: 'SR', art: '🎟️', title: tr('rwTicket'), sub: '×1', applied: true }; }
-      if (pick < 0.75) { bridge.addGold(150); return { r: 'SR', art: '🪙', title: tr('rwGold'), sub: '+150', applied: true }; }
-      if (pick < 0.9) { bridge.addFeather(2); return { r: 'SR', art: '🪶', title: tr('rwFeather'), sub: '+2', applied: true }; }
-      return { r: 'SR', art: 'img:' + img, title: tr('rwShard', { name: nm }), sub: '💎 +8', applied: true, bonus: function () { bridge.addGems(8); } };
+      if (pick < 0.3) { bridge.addGems(18); return { r: 'SR', art: U('icon-diamond.png'), title: tr('rwGem'), sub: '+18', applied: true }; }
+      if (pick < 0.5) { bridge.addTicket(1); return { r: 'SR', art: U('icon-ticket.png'), title: tr('rwTicket'), sub: '×1', applied: true }; }
+      if (pick < 0.75) { bridge.addGold(150); return { r: 'SR', art: U('icon-coin.png'), title: tr('rwGold'), sub: '+150', applied: true }; }
+      if (pick < 0.9) { bridge.addFeather(2); return { r: 'SR', art: U('icon-feather.png'), title: tr('rwFeather'), sub: '+2', applied: true }; }
+      return { r: 'SR', art: U('icon-shard.png'), title: tr('rwShard', { name: nm }), sub: tr('rwGem') + ' +8', applied: true, bonus: function () { bridge.addGems(8); } };
     }
     if (rarity === 'R') {
       const pick = Math.random();
-      if (pick < 0.5) { bridge.addGold(80); return { r: 'R', art: '🪙', title: tr('rwGold'), sub: '+80', applied: true }; }
-      if (pick < 0.85) { bridge.addGems(5); return { r: 'R', art: '💎', title: tr('rwGem'), sub: '+5', applied: true }; }
-      bridge.addFeather(1); return { r: 'R', art: '🪶', title: tr('rwFeather'), sub: '+1', applied: true };
+      if (pick < 0.5) { bridge.addGold(80); return { r: 'R', art: U('icon-coin.png'), title: tr('rwGold'), sub: '+80', applied: true }; }
+      if (pick < 0.85) { bridge.addGems(5); return { r: 'R', art: U('icon-diamond.png'), title: tr('rwGem'), sub: '+5', applied: true }; }
+      bridge.addFeather(1); return { r: 'R', art: U('icon-feather.png'), title: tr('rwFeather'), sub: '+1', applied: true };
     }
     const g = 20 + Math.floor(Math.random() * 4) * 10;
     bridge.addGold(g);
-    return { r: 'N', art: '🪙', title: tr('rwGold'), sub: '+' + g, applied: true };
+    return { r: 'N', art: 'ui:icon-coin.png', title: tr('rwGold'), sub: '+' + g, applied: true };
   }
 
   function applyReward(r) {
@@ -211,6 +221,7 @@
     $('sumRatesBtn').innerHTML = '📜 <span>' + tr('sumRates') + '</span>';
     $('sumRatesTitle').textContent = tr('ratesTitle');
     $('sumRatesNote').textContent = tr('ratesNote') + ' ' + tr('ratesPity', { n: Math.min(PITY_SSR, st.pity || 0), u: Math.min(PITY_UR, st.pityUR || 0) });
+    $('sumRatesOk').textContent = tr('okLabel');
     const total = POOL.reduce((a, p) => a + p.w, 0);
     $('sumRatesList').innerHTML = POOL.map(function (p) {
       return `<div class="sum-rate-row rar-${p.r}"><b>${p.r}</b><span>${tr('rar' + p.r)}</span><i>${(p.w / total * 100).toFixed(1)}%</i></div>`;
@@ -243,6 +254,19 @@
   }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
 
+  function artSrc(r) {
+    const a = (r && r.art) || '';
+    if (a.indexOf('img:') === 0) return a.slice(4);
+    if (a.indexOf('ui:') === 0) return 'assets/ui/' + a.slice(3);
+    return 'assets/ui/icon-rune.png';
+  }
+  function artHTML(r) {
+    const a = (r && r.art) || '';
+    if (a.indexOf('img:') === 0) return `<img class="sum-art-img" src="${a.slice(4)}" alt="" draggable="false">`;
+    if (a.indexOf('ui:') === 0) return `<img class="sum-art-icon" src="assets/ui/${a.slice(3)}" alt="" draggable="false">`;
+    return `<span class="sum-card-ico">${a || '✦'}</span>`;
+  }
+
   function resetStage() {
     const stage = $('sumStage'); if (!stage) return;
     stage.className = 'sum-stage';
@@ -251,6 +275,7 @@
     $('sumCrystal').style.display = '';
     $('sumMsg').textContent = '';
     $('sumFlash').style.opacity = '';
+    const cut = $('sumCutin'); if (cut) { cut.hidden = true; cut.innerHTML = ''; }
     $('sumBottom').classList.remove('sum-bottom-mini');
   }
 
@@ -264,6 +289,10 @@
     $('sumCards').addEventListener('click', function (e) {
       const c = e.target.closest('.sum-card'); if (!c || phase !== 'reveal') return;
       flipCard(+c.dataset.i);
+    });
+    // 컷인 팝업을 탭하면 바로 결과 그리드로
+    els.addEventListener('click', function (e) {
+      if (phase === 'cutin' && e.target && e.target.closest && e.target.closest('#sumCutin')) { clearTimers(); hideCutIn(); }
     });
   }
 
@@ -310,7 +339,10 @@
     if (!sk) {
       sk = document.createElement('button'); sk.id = 'sumSkipBtn'; sk.type = 'button'; sk.className = 'sum-skip';
       stage.appendChild(sk);
-      sk.addEventListener('click', function () { if (phase === 'charge' || phase === 'burst') { clearTimers(); $('sumStage').className = 'sum-stage'; doReveal(); } });
+      sk.addEventListener('click', function () {
+        if (phase === 'charge' || phase === 'burst') { clearTimers(); $('sumStage').className = 'sum-stage'; if (RANK[lastPullBest] >= RANK.SR) showCutIn(); else doReveal(); }
+        else if (phase === 'cutin') { clearTimers(); hideCutIn(); }
+      });
     }
     sk.textContent = tr('sumSkip'); sk.hidden = false;
   }
@@ -329,7 +361,56 @@
       else if (best === 'SR') { bridge.audio.crit(); }
       else { bridge.audio.merge(2); }
     } catch (e) { /* ignore */ }
-    timers.push(setTimeout(function () { if (phase === 'burst') { stage.className = 'sum-stage'; doReveal(); } }, best === 'UR' ? 900 : (best === 'SSR' ? 780 : 560)));
+    timers.push(setTimeout(function () {
+      if (phase !== 'burst') return;
+      stage.className = 'sum-stage';
+      if (RANK[lastPullBest] >= RANK.SR) showCutIn(); else doReveal();
+    }, best === 'UR' ? 900 : (best === 'SSR' ? 780 : 560)));
+  }
+
+  /* ---- SR/SSR/UR 초대형 컷인 팝업: 빵!! 하고 중앙에 크게 보여 준 뒤 결과로 ---- */
+  function showCutIn() {
+    phase = 'cutin';
+    const stage = $('sumStage');
+    const best = lastPullBest;
+    const rl = best.toLowerCase();
+    stage.className = 'sum-stage cutin rar-' + rl;
+    const rep = results.find(function (x) { return x.r === best; }) || results[0];
+    let cut = $('sumCutin');
+    if (!cut) { cut = document.createElement('div'); cut.id = 'sumCutin'; stage.appendChild(cut); }
+    cut.hidden = false;
+    cut.className = 'sum-cutin rar-' + rl;
+    cut.innerHTML = `<div class="sc-flash" aria-hidden="true"></div>
+      <div class="sc-rays" aria-hidden="true"></div>
+      <div class="sc-stars" aria-hidden="true"></div>
+      <div class="sc-body">
+        <span class="sc-bang" aria-hidden="true">${rl === 'ur' ? 'UR!!' : rl === 'ssr' ? 'SSR!!' : 'SR!!'}</span>
+        <img class="sc-icon" src="${artSrc(rep)}" alt="" draggable="false">
+        <span class="sc-name">${rep.title}</span>
+      </div>`;
+    const stars = cut.querySelector('.sc-stars');
+    for (let i = 0; i < 26; i++) {
+      const s = document.createElement('i'); s.className = 'sc-star' + (i % 3 === 0 ? ' st' : '');
+      const a = Math.random() * 6.283, d = 90 + Math.random() * 170;
+      s.style.setProperty('--dx', Math.cos(a) * d + 'px'); s.style.setProperty('--dy', Math.sin(a) * d + 'px');
+      s.style.animationDelay = (Math.random() * 0.12).toFixed(2) + 's';
+      stars.appendChild(s);
+    }
+    showSkip();
+    $('sumMsg').textContent = '';
+    try {
+      if (best === 'UR') { bridge.audio.victory(); if (bridge.audio.explosion) bridge.audio.explosion(); }
+      else if (best === 'SSR') { bridge.audio.merge(5); bridge.audio.explosion && bridge.audio.explosion(); }
+      else { bridge.audio.crit(); }
+    } catch (e) { /* ignore */ }
+    clearTimeout(cutinT);
+    cutinT = setTimeout(function () { if (phase === 'cutin') hideCutIn(); }, 1350);
+  }
+  function hideCutIn() {
+    clearTimeout(cutinT); cutinT = null;
+    const cut = $('sumCutin');
+    if (cut) { cut.hidden = true; cut.innerHTML = ''; }
+    if (phase === 'cutin') doReveal();
   }
 
   function doReveal() {
@@ -339,16 +420,15 @@
     const box = $('sumCards');
     box.hidden = false;
     box.className = 'sum-cards' + (results.length > 1 ? ' ten' : ' one');
+    box.scrollTop = 0;
     box.innerHTML = results.map(function (r, i) {
-      const art = r.art && r.art.indexOf('img:') === 0
-        ? `<img src="${r.art.slice(4)}" alt="" draggable="false">`
-        : `<span class="sum-card-ico">${r.art || '✦'}</span>`;
       return `<button type="button" class="sum-card rar-${r.r}" data-i="${i}" style="--d:${(i * 0.05).toFixed(2)}s">
         <span class="sum-card-inner">
           <span class="sum-card-back"><i>✦</i><em>?</em></span>
           <span class="sum-card-front">
+            <span class="sum-card-foil" aria-hidden="true"></span>
             <b class="sum-card-rar">${r.r}</b>
-            <span class="sum-card-art">${art}</span>
+            <span class="sum-card-art">${artHTML(r)}</span>
             <span class="sum-card-title">${r.title}</span>
             <span class="sum-card-sub">${r.sub || ''}</span>
           </span>
@@ -358,7 +438,7 @@
     $('sumMsg').innerHTML = `<span>${tr('sumTapFlip')}</span> <button type="button" class="sum-flipall" id="sumFlipAll">${tr('sumFlipAll')}</button>`;
     const fa = $('sumFlipAll');
     if (fa) fa.addEventListener('click', function () { for (let i = 0; i < results.length; i++) flipCard(i); });
-    // 10연속은 2장 이상 자동 공개(연출), 나머지는 탭해서
+    // 10연속은 첫 카드 자동 공개(연출), 나머지는 탭해서
     if (results.length > 1) timers.push(setTimeout(function () { flipCard(0); }, 240));
     busy = false; refreshWallet();
   }
@@ -387,10 +467,13 @@
     _debug: {
       open: open,
       pull: function (n) { startPull(n || 1); },
-      skip: function () { clearTimers(); $('sumStage').className = 'sum-stage'; doReveal(); },
+      pullWith: function (n, list) { forcedRarities = (list || []).slice(); startPull(n || 1); },
+      forceNext: function (list) { forcedRarities = (list || []).slice(); },
+      skip: function () { clearTimers(); $('sumStage').className = 'sum-stage'; if (phase === 'cutin') hideCutIn(); else if (RANK[lastPullBest] >= RANK.SR && phase !== 'reveal') showCutIn(); else doReveal(); },
+      skipCutin: function () { if (phase === 'cutin') { clearTimers(); hideCutIn(); } },
       flipAll: function () { for (let i = 0; i < results.length; i++) flipCard(i); },
       forceRarity: function (r) { lastPullBest = r; },
-      state: function () { return { phase: phase, busy: busy, results: results.length, revealed: revealed, best: lastPullBest, hidden: !els || els.hidden }; }
+      state: function () { return { phase: phase, busy: busy, results: results.length, revealed: revealed, best: lastPullBest, hidden: !els || els.hidden, list: results.map(function (r) { return r.r; }) }; }
     }
   };
 })();

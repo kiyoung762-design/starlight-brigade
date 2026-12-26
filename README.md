@@ -1,4 +1,4 @@
-# ⚔️ 별빛 용병단 — STARLIGHT BRIGADE (v3.5)
+# ⚔️ 별빛 용병단 — STARLIGHT BRIGADE (v3.6)
 
 다온소프트(DAONSOFT) 7호 공식 게임 — **귀여운 SD 판타지 영웅 12종을 합체해 별빛 성벽을 지키는 100단계 머지 + 로그라이크 타워 디펜스**.
 정적 사이트(서버 0 · 외부 API 0) · 100% 무료 · 광고 0 · 가입 0 · 결제 0.
@@ -6,6 +6,17 @@
 - **라이브**: https://kiyoung762-design.github.io/starlight-brigade/
 - **개인정보처리방침**: https://kiyoung762-design.github.io/starlight-brigade/privacy.html
 
+
+## v3.6 — 별빛 캡슐 머신 · 대형 소환 카드 · 아레나 칼날 디테일 · 한 줄 지우기
+
+- **🔮 매일 별빛 캡슐 — 유리돔 캡슐 머신 전면 리메이크 (`assets/ui/capsule-machine.png` · `capsule-dial.png`)**: 평면 박스·이모지 버튼 폐기. 황금 별빛 **유리돔 캡슐 머신**(투명 돔 + 별빛 받침대 + 황금 다이얼 + 아치형 배출구 플랩)으로 교체. 돔 안 **캡슐 18개가 실제 2D 물리(중력·타원 벽 반사·캡슐끼리 충돌)로 통통 튀고**, 뽑기를 누르면 **다이얼이 찰칵! 드르르륵! 360°+ 회전(Web Audio 래칫 사운드 + `navigator.vibrate(15)`)**, 돔 속 캡슐들이 위아래로 뒤섞이며 흔들린다.
+- **뽑기 물리·손맛 4단계**: ① 다이얼 회전 · 캡슐 뒤섞임 → ② 배출구 플랩이 열리며 **등급 색 캡슐(N/R 파랑 · SR 보라 · SSR 황금 · UR 무지개)이 통! 통! 데구르르~ 중력 바운스로 굴러 나와 화면 중앙으로 확대** → ③ 탭(또는 1.5초 자동 오픈) 시 **위아래로 쩍! 갈라지며 빛줄기 + 별가루 폭발** → ④ **132px 대형 보상 아이콘 카드**(후광 광선 + 팡! 탄성 팝업, 등급별 프레임) 등장. 하단에 오늘 남은 횟수·리셋 카운트다운·확률표(등급 확률은 실제 난수와 단일 소스, N 20.4% / R 26.6% / SR 23% / SSR 18% / UR 12%) RPG UI.
+- **💎 별빛 소환 제단 — 결과 카드 대형화**: 평면 이모지(`🪙💎🪶`) 완전 제거 → 전용 판타지 RPG 아이콘 10종(`assets/ui/icon-coin/diamond/feather/ore/rune/shard/ticket/frame/chest/flame.png`)으로 교체. **1회 소환 = 화면 중앙 대형 카드 1장(폭 240~290px)**, **10회 소환 = 모바일 2열×5행 대형 카드(기존 5열 대비 2.5배)**, **SR/SSR/UR은 초대형 컷인 팝업(`SR!!`/`SSR!!`/`UR!!` + 176px 아이콘 + 광선 폭발)으로 빵! 보여 준 뒤 그리드 안착**. 등급 프레임: N/R 은빛 베벨 · SR 보라 홀로 호일 · SSR 황금 불꽃 테두리 + 흐르는 샤인 · UR 무지개 프리즘. 보상 지급·천장(SSR 50/UR 100)·투명 확률표·10연 SR+ 보장 100% 보존.
+- **⚔️ 초원 아레나 칼날 리얼화**: 하얀 빛 뭉침 → **날카로운 강철/황금 단검 실루엣**(손잡이 감김·폼멜·크로스가드·양날 음영·중앙 능선·은빛 하이라이트·외곽선) + 가느다란 회전 참격 궤적. 라이벌은 로즈골드 핑크 톤. 중앙 쟁탈 보석도 **각진 다이아 크리스탈 면 음영**(6면 + 능선 + 반짝임)으로 쨍하게.
+- **🧹 한 줄 지우기 (교착 탈출)**: 16칸 만석 + 합체 가능 쌍 0개면 `isGridDeadlocked()`가 자동 감지 → 하단에 황금 반짝 **한 줄 지우기** 배너 + 🧹 정리 버튼 점등. 탭 → 별이 가장 낮은 줄(추천)이 붉은/황금 하이라이트 → 줄 선택 → **한 번 더 탭하면 확정**, 4칸 `팡!` 정리 + **별 등급 비례 골드 환급**(★1 12G·★2 28G·★3 60G·★4 130G·★5 260G, 교착 탈출 100% / 일반 정리 60%). 빈 줄은 선택 불가. 교착이 아니어도 소환 버튼 옆 🧹 정리 버튼으로 언제든 사용 가능.
+- **🪙 보상 아이콘 통일**: 스테이지/보스 클리어 보상 칩, 행운 카드 결과(대형 아이콘 + 후광 광선 팝업), JACKPOT 상자(황금 상자 아이콘 + 코인/보석/소환권 대형 아이콘)까지 전용 RPG 아이콘으로 교체.
+- **상단 전투력 겹침 제거**: 스트립 줄 위로 비치던 플로팅 `전투력 ▲ +N` 텍스트 삭제 → CP 칩 자체가 톡 튀며 빛나는 `cp-bump` 연출로 대체.
+- `sw.js` 캐시 `starlight-brigade-v5`, 쿼리 `?v=5`. KO/EN/JA·100% 무료·광고 0.
 
 ## v3.5 — 4대 급소 전면 리메이크 (전투·타격감 / 초원 아레나 / UI 리디자인 / 속도·밸런스)
 
@@ -92,9 +103,10 @@ assets/heroes/      luna · popo · momo · seoli · tori · ppiyo · nabi · ko
 assets/monsters/    slime · goblin · skeleton · orc · wraith · golem · lich · dragon
 assets/bg/          ch1~ch10 구역 배경
 assets/deco/        마법진(금/청) · 별빛 왕관 · 천사 날개
+assets/ui/          캡슐 머신 · 다이얼 스프라이트 · RPG 보상 아이콘 10종 (코인·보석·깃털·별석·룬·조각·소환권·프레임·황금상자·불꽃)
 assets/fonts/       jua-subset.woff2 (Jua, OFL)
 assets/bgm-starlight.mp3 · icon-192/512 · apple-touch-icon · favicon · og-starlight.jpg
-manifest.json · sw.js (starlight-brigade-v3) · privacy.html · .nojekyll
+manifest.json · sw.js (starlight-brigade-v5) · privacy.html · .nojekyll
 ```
 
 ## 로컬에서 열기
@@ -105,8 +117,9 @@ python3 -m http.server 8793 --directory .
 
 ## 테스트용 공개 API
 - `window.__SB.snapshot()` — 현재 상태 JSON (phase, stage, gold, wallHP, grid, save, enemyList, fx 등).
-- `window.__SB.debug` — `giveGold(n) · addHero(type,star,i) · killAll() · clearQueue() · setTimeScale(x) · fillUlt() · setWall(n) · gotoStage(n) · nextStage() · confirmUnlock() · unlockAll() · unlockStage(n) · resetSave() · spawnBoss() · castBossSkill(kind) · stageEnemies(list) · forceCast(kind) · exportRun() · importRun(d) · setBossK(arr)`.
-- `window.SBMini.snapshot()` — 허브/아레나/카드/캡슐/출석 상태 JSON. `window.SBMini._debug` — `arenaSetBlades(n) · arenaSpawn(kind) · arenaHurt(n) · cardDeckSet(types) · openScreen(k) · setArenaHero(h)`.
+- `window.__SB.debug` — `setGrid(list) · rowOpen() · rowTap(r) · rowConfirm() · rowCancel() · deadlock() · giveGold(n) · addHero(type,star,i) · killAll() · clearQueue() · setTimeScale(x) · fillUlt() · setWall(n) · gotoStage(n) · nextStage() · confirmUnlock() · unlockAll() · unlockStage(n) · resetSave() · spawnBoss() · castBossSkill(kind) · stageEnemies(list) · forceCast(kind) · exportRun() · importRun(d) · setBossK(arr)`.
+- `window.SBMini.snapshot()` — 허브/아레나/카드/캡슐/출석 상태 JSON. `window.SBMini._debug` — `capForce(rar) · capState() · capTap() · capShotDelay(ms) · arenaSetBlades(n) · arenaSpawn(kind) · arenaHurt(n) · cardDeckSet(types) · openScreen(k) · setArenaHero(h)`.
+- `window.SBSummon._debug` — `open() · pull(n) · pullWith(n, rarityList) · skip() · skipCutin() · flipAll() · state()`.
 
 ## 크레딧
 - 게임 · 일러스트 · 사운드: **DAONSOFT** (AI 생성 에셋 + 자체 제작 코드). © 2026 DAONSOFT.

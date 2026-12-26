@@ -113,6 +113,49 @@
     }
   };
   Object.keys(T35).forEach((l) => { if (window.SB_I18N && window.SB_I18N[l]) Object.assign(window.SB_I18N[l], T35[l]); });
+  /* ---- v3.6 별빛 캡슐 머신 · RPG 보상 팝업 ---- */
+  const T36 = {
+    ko: {
+      capsuleSpinTxt: '찰칵! 드르르륵… 캡슐이 굴러 나옵니다!',
+      capsuleTapTxt: '캡슐을 탭해서 열어 보세요! (1.5초 뒤 자동으로 열려요)',
+      capsuleResetIn: '리셋까지 {h}:{m}',
+      capsuleRates: '확률',
+      capsuleRatesTitle: '별빛 캡슐 확률표',
+      capsuleRatesNote: '하루 6회 무료 · 자정에 다시 채워집니다. 캡슐 색이 곧 등급입니다 (파랑 N/R · 보라 SR · 황금 SSR · 무지개 UR).',
+      capsuleRateRar: '등급 (캡슐 색)', capsuleRateReward: '보상 종류',
+      capsuleRewardLine: '골드 34% · 별빛 보석 26% · ★강화 20% · 행운 카드 20%',
+      capsuleLuckTitle: '행운의 별',
+      capsuleTapAny: '탭!',
+      capsuleResultBest: '✦ {n} 등장! ✦'
+    },
+    en: {
+      capsuleSpinTxt: 'Click! Brrrr… a capsule rolls out!',
+      capsuleTapTxt: 'Tap the capsule to open it! (auto-opens in 1.5s)',
+      capsuleResetIn: 'Resets in {h}:{m}',
+      capsuleRates: 'Rates',
+      capsuleRatesTitle: 'Starlight Capsule Rates',
+      capsuleRatesNote: '6 free pulls daily · refills at midnight. Capsule color = rarity (Blue N/R · Purple SR · Gold SSR · Rainbow UR).',
+      capsuleRateRar: 'Rarity (capsule color)', capsuleRateReward: 'Reward type',
+      capsuleRewardLine: 'Gold 34% · Starlight Gems 26% · ★Boost 20% · Lucky Card 20%',
+      capsuleLuckTitle: 'Lucky Star',
+      capsuleTapAny: 'TAP!',
+      capsuleResultBest: '✦ {n} appears! ✦'
+    },
+    ja: {
+      capsuleSpinTxt: 'カチッ！ガラガラ…カプセルが出てきます！',
+      capsuleTapTxt: 'カプセルをタップして開けよう！（1.5秒後に自動で開きます）',
+      capsuleResetIn: 'リセットまで {h}:{m}',
+      capsuleRates: '確率',
+      capsuleRatesTitle: '星明かりカプセル確率表',
+      capsuleRatesNote: '毎日6回無料・0時に回復。カプセルの色がレア度（青 N/R・紫 SR・金 SSR・虹 UR）。',
+      capsuleRateRar: 'レア度（カプセル色）', capsuleRateReward: '報酬の種類',
+      capsuleRewardLine: 'ゴールド 34% · 星明かりの宝石 26% · ★強化 20% · 幸運カード 20%',
+      capsuleLuckTitle: '幸運の星',
+      capsuleTapAny: 'タップ！',
+      capsuleResultBest: '✦ {n} 登場！✦'
+    }
+  };
+  Object.keys(T36).forEach((l) => { if (window.SB_I18N && window.SB_I18N[l]) Object.assign(window.SB_I18N[l], T36[l]); });
 
   const D = window.SB_DATA;
   const $ = (id) => document.getElementById(id);
@@ -157,7 +200,7 @@
     'arenaPause', 'arResumeBtn', 'arQuitBtn',
     'cardsOverlay', 'cardsBack', 'cardsFree', 'cardsGrid', 'cardsResult', 'cardsFlipBtn', 'cardsBuyGold', 'cardsBuyGem', 'cardsGem', 'cardsGold', 'cardsTicket', 'cardsActions',
     'jackpotMask', 'jackpotReward', 'jackpotOk', 'jackpotParticles',
-    'capsuleOverlay', 'capsuleBack', 'capsuleFree', 'capDome', 'capBurst', 'capsuleReward', 'capsuleBtn', 'capsuleGem', 'capsuleGold',
+    'capsuleOverlay', 'capsuleBack', 'capsuleFree', 'capScene', 'capStage', 'capMachine', 'capBalls', 'capDial', 'capDialGlow', 'capFlap', 'capBurst', 'capRays', 'capFx', 'capCard', 'capsuleReward', 'capsuleBtn', 'capsuleGem', 'capsuleGold', 'capLeftInfo', 'capResetInfo', 'capRatesBtn', 'capRates', 'capRatesTitle', 'capRatesList', 'capRatesNote', 'capRatesOk',
     'attendOverlay', 'attendBack', 'attendDayLabel', 'attendGrid', 'attendBtn'];
 
   function tr(k, vars) {
@@ -887,18 +930,39 @@
     ctx.beginPath(); ctx.arc(ACX, ACY, nz, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
     ctx.restore();
 
-    // ---- 중앙 보석 (쟁탈 대상) ----
+    // ---- 중앙 보석 (쟁탈 대상) — 각진 다이아 크리스탈 면 음영 ----
     const c = A.crystal;
     if (c.respawn <= 0) {
-      const bob = Math.sin(ts * 4) * 5, sc = 1 + 0.08 * Math.sin(ts * 6);
+      const bob = Math.sin(ts * 4) * 5, sc = 1 + 0.07 * Math.sin(ts * 6);
       ctx.save(); ctx.translate(c.x, c.y + bob);
-      glowDisc(ctx, 0, 0, 46 * sc, 'rgba(255,235,150,.55)', 'rgba(255,180,60,0)');
-      ctx.strokeStyle = 'rgba(255,225,140,.85)'; ctx.lineWidth = 3; ctx.setLineDash([6, 8]); ctx.beginPath(); ctx.arc(0, 0, 32 + Math.sin(ts * 3) * 4, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
-      ctx.rotate(ts * 1.2); ctx.scale(sc, sc);
-      const gg = ctx.createLinearGradient(-16, -22, 16, 22); gg.addColorStop(0, '#fffbe8'); gg.addColorStop(0.45, '#ffd84e'); gg.addColorStop(1, '#c77b12');
-      ctx.fillStyle = gg; ctx.strokeStyle = '#fff6d0'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(15, -6); ctx.lineTo(9, 22); ctx.lineTo(0, 14); ctx.lineTo(-9, 22); ctx.lineTo(-15, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(15, -6); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+      glowDisc(ctx, 0, 0, 56 * sc, 'rgba(255,235,150,.55)', 'rgba(255,180,60,0)');
+      glowDisc(ctx, 0, 0, 30 * sc, 'rgba(255,250,220,.32)', 'rgba(255,200,90,0)');
+      ctx.strokeStyle = 'rgba(255,225,140,.82)'; ctx.lineWidth = 2.4; ctx.setLineDash([5, 9]); ctx.beginPath(); ctx.arc(0, 0, 35 + Math.sin(ts * 3) * 3, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+      ctx.save();
+      ctx.rotate(Math.sin(ts * 1.1) * 0.09);
+      ctx.scale(sc, sc);
+      const cA = [0, -31], cB = [13, -9], cC = [16, 2], cD = [0, 31], cE = [-16, 2], cF = [-13, -9], cM = [0, -9], cN = [0, 2];
+      const facet = (pts, fill) => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
+      facet([cA, cF, cM], '#fffbe8');            // 크라운 좌 (가장 밝음)
+      facet([cA, cM, cB], '#ffe58a');            // 크라운 우
+      facet([cF, cE, cN, cM], '#ffdf7a');        // 거들 밴드 좌
+      facet([cM, cN, cC, cB], '#f2b53a');        // 거들 밴드 우
+      facet([cE, cN, cD], '#ffd35a');            // 파빌리온 좌
+      facet([cN, cC, cD], '#d98f1f');            // 파빌리온 우 (그늘)
+      // 면 경계선 · 능선 하이라이트
+      ctx.strokeStyle = 'rgba(255,253,235,.92)'; ctx.lineWidth = 1.25;
+      ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(0, 30); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-13, -9); ctx.lineTo(13, -9); ctx.moveTo(-16, 2); ctx.lineTo(16, 2); ctx.stroke();
+      // 바깥 테두리 — 살짝 어두운 밖선 + 쨍한 흰 선
+      ctx.beginPath(); ctx.moveTo(cA[0], cA[1]); ctx.lineTo(cB[0], cB[1]); ctx.lineTo(cC[0], cC[1]); ctx.lineTo(cD[0], cD[1]); ctx.lineTo(cE[0], cE[1]); ctx.lineTo(cF[0], cF[1]); ctx.closePath();
+      ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(92,52,8,.9)'; ctx.lineWidth = 3.6; ctx.stroke();
+      ctx.strokeStyle = '#fffbe8'; ctx.lineWidth = 1.6; ctx.stroke();
+      // 반짝임 별
+      const sp = 0.55 + 0.45 * Math.sin(ts * 5);
+      ctx.save(); ctx.globalAlpha = sp; starPath(ctx, 5, -19, 4, 7.5, 1.6, ts * 1.4); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
+      ctx.save(); ctx.globalAlpha = sp * 0.7; starPath(ctx, -21, 9, 4, 4.5, 1.1, -ts); ctx.fillStyle = '#fff6d0'; ctx.fill(); ctx.restore();
+      ctx.restore();
       ctx.restore();
     } else {
       ctx.save(); ctx.translate(c.x, c.y); ctx.strokeStyle = 'rgba(255,225,140,.5)'; ctx.lineWidth = 3; ctx.setLineDash([5, 9]);
@@ -972,25 +1036,98 @@
     ctx.restore(); // shake
   }
 
+  /* v3.6 — 날카로운 강철/황금 단검 실루엣 (손잡이·크로스가드·양날 음영·은빛 하이라이트) */
+  function drawDagger(ctx, pink) {
+    const gold = !pink;
+    const hi = gold ? '#fff3c4' : '#ffe0f0';
+    const mid = gold ? '#f0b43c' : '#e0709f';
+    const lo = gold ? '#8a5516' : '#7a3050';
+    // 뒤 후광 (은은하게)
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55;
+    const ag = ctx.createRadialGradient(0, -12, 1, 0, -12, 34);
+    ag.addColorStop(0, gold ? 'rgba(255,214,110,.5)' : 'rgba(255,140,200,.45)');
+    ag.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(0, -12, 34, 0, 6.283); ctx.fill();
+    ctx.restore();
+
+    // 1) 손잡이(그립) — 어두운 가죽 + 감김선
+    const hg = ctx.createLinearGradient(-3, 0, 3, 0);
+    hg.addColorStop(0, '#2c1a12'); hg.addColorStop(0.45, gold ? '#c58b3a' : '#c06a92'); hg.addColorStop(1, '#221410');
+    ctx.fillStyle = hg;
+    rrPath(ctx, -2.7, 8.5, 5.4, 12.5, 2.2); ctx.fill();
+    ctx.strokeStyle = 'rgba(15,8,30,.85)'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,235,190,.5)'; ctx.lineWidth = 0.8;
+    for (let gy = 10.5; gy <= 19; gy += 2.6) { ctx.beginPath(); ctx.moveTo(-2.4, gy); ctx.lineTo(2.4, gy + 1.1); ctx.stroke(); }
+    // 폼멜(손잡이 끝 구슬)
+    const pg = ctx.createRadialGradient(-0.8, 22.4, 0.4, 0, 23, 3.6);
+    pg.addColorStop(0, hi); pg.addColorStop(0.6, mid); pg.addColorStop(1, lo);
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(0, 23, 3.2, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(15,8,30,.9)'; ctx.lineWidth = 1.1; ctx.stroke();
+
+    // 2) 크로스가드 — 양끝이 살짝 치켜올라간 가드
+    const gg = ctx.createLinearGradient(-12, 0, 12, 0);
+    gg.addColorStop(0, lo); gg.addColorStop(0.3, hi); gg.addColorStop(0.55, mid); gg.addColorStop(0.8, hi); gg.addColorStop(1, lo);
+    ctx.fillStyle = gg;
+    ctx.beginPath();
+    ctx.moveTo(-12.5, 4.2); ctx.quadraticCurveTo(-8.5, 9.2, -3.2, 8.2); ctx.lineTo(3.2, 8.2); ctx.quadraticCurveTo(8.5, 9.2, 12.5, 4.2);
+    ctx.quadraticCurveTo(9.6, 11.2, 3.4, 10.6); ctx.lineTo(-3.4, 10.6); ctx.quadraticCurveTo(-9.6, 11.2, -12.5, 4.2);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(15,8,30,.9)'; ctx.lineWidth = 1.2; ctx.lineJoin = 'round'; ctx.stroke();
+
+    // 3) 검신 — 양날: 왼쪽 밝은 강철 / 오른쪽 어두운 강철(면 음영)
+    const lg = ctx.createLinearGradient(-6, 0, 0, -10);
+    lg.addColorStop(0, '#ffffff'); lg.addColorStop(0.55, '#e6edf8'); lg.addColorStop(1, '#b7c4dc');
+    ctx.fillStyle = lg;
+    ctx.beginPath(); ctx.moveTo(0, -37); ctx.lineTo(-5.6, -12); ctx.lineTo(-6.0, 4.6); ctx.lineTo(0, 4.6); ctx.closePath(); ctx.fill();
+    const rg = ctx.createLinearGradient(0, -10, 6, 0);
+    rg.addColorStop(0, '#b9c5db'); rg.addColorStop(0.5, '#8b99b4'); rg.addColorStop(1, '#5a6684');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.moveTo(0, -37); ctx.lineTo(5.6, -12); ctx.lineTo(6.0, 4.6); ctx.lineTo(0, 4.6); ctx.closePath(); ctx.fill();
+    // 중앙 능선(풀러) — 밝은 선
+    ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 1.15; ctx.beginPath(); ctx.moveTo(0, -35); ctx.lineTo(0, 4); ctx.stroke();
+    // 바깥 윤곽 — 진한 남색 외곽선(실루엣 또렷) + 흰 테두리
+    ctx.beginPath(); ctx.moveTo(0, -37); ctx.lineTo(5.6, -12); ctx.lineTo(6.0, 4.6); ctx.lineTo(-6.0, 4.6); ctx.lineTo(-5.6, -12); ctx.closePath();
+    ctx.lineJoin = 'miter'; ctx.strokeStyle = 'rgba(14,10,40,.92)'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.05; ctx.stroke();
+    // 은빛 하이라이트 (왼쪽 날)
+    ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-0.6, -34); ctx.lineTo(-4.4, -12); ctx.lineTo(-4.7, 3.6); ctx.stroke();
+    // 가드 위 보석 (작은 다이아)
+    ctx.fillStyle = gold ? '#fff2b0' : '#ffd0e6';
+    ctx.beginPath(); ctx.moveTo(0, 0.6); ctx.lineTo(2.4, 4.2); ctx.lineTo(0, 8.2); ctx.lineTo(-2.4, 4.2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(14,10,40,.9)'; ctx.lineWidth = 0.9; ctx.stroke();
+  }
+
   function drawOrbitBlades(ctx, cx, cy, n, ang, radius, ts, colA, colB, tint) {
+    const pink = tint === 'pink';
     ctx.save();
-    ctx.strokeStyle = 'rgba(255,220,130,.28)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, radius, 0, 6.283); ctx.stroke();
+    // 궤도 링 (가느다랗게)
+    ctx.strokeStyle = pink ? 'rgba(255,170,210,.22)' : 'rgba(255,220,130,.22)';
+    ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, radius, 0, 6.283); ctx.stroke();
+    // ---- 가느다란 회전 참격 궤적 (뒤 레이어) ----
+    ctx.save();
     ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    const fx = pink ? '255,150,200' : '255,216,120';
+    for (let k = 0; k < n; k++) {
+      const a = ang + k * 6.283 / n;
+      ctx.strokeStyle = `rgba(${fx},.20)`; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.arc(cx, cy, radius, a - 1.05, a - 0.06); ctx.stroke();
+      ctx.strokeStyle = `rgba(${fx},.42)`; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(cx, cy, radius, a - 0.72, a - 0.05); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.60)'; ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.arc(cx, cy, radius, a - 0.42, a - 0.04); ctx.stroke();
+      ctx.strokeStyle = `rgba(${fx},.24)`; ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.arc(cx, cy, radius + 9, a - 0.34, a - 0.06); ctx.stroke();
+    }
+    ctx.restore();
+    // ---- 단검 실루엣 ----
     for (let k = 0; k < n; k++) {
       const a = ang + k * 6.283 / n;
       const bx = cx + Math.cos(a) * radius, by = cy + Math.sin(a) * radius;
-      const grad = ctx.createLinearGradient(cx, cy, bx, by);
-      grad.addColorStop(0, 'rgba(255,210,110,0)'); grad.addColorStop(0.7, 'rgba(255,215,120,.32)'); grad.addColorStop(1, 'rgba(255,240,180,.85)');
-      ctx.strokeStyle = grad; ctx.lineWidth = 8; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(cx, cy, radius, a - 0.8, a - 0.08); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,250,220,.8)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(cx, cy, radius, a - 0.52, a - 0.04); ctx.stroke();
-      ctx.save(); ctx.translate(bx, by); ctx.rotate(a + Math.PI / 2 + Math.sin(ts * 14 + k) * 0.08);
-      glowDisc(ctx, 0, 0, 24, tint === 'pink' ? 'rgba(255,170,220,.7)' : 'rgba(255,225,130,.7)', tint === 'pink' ? 'rgba(255,90,160,0)' : 'rgba(255,170,40,0)');
-      const bl = ctx.createLinearGradient(0, -22, 0, 20);
-      bl.addColorStop(0, '#fffdf0'); bl.addColorStop(0.5, tint === 'pink' ? '#ffb0d0' : (colB || '#ffe08a')); bl.addColorStop(1, tint === 'pink' ? '#d84d8a' : (colA || '#ffb347'));
-      ctx.fillStyle = bl; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.shadowColor = tint === 'pink' ? '#ff8fc0' : '#ffd166'; ctx.shadowBlur = 10;
-      ctx.beginPath(); ctx.moveTo(0, -27); ctx.lineTo(7, -7); ctx.lineTo(4, 12); ctx.lineTo(0, 18); ctx.lineTo(-4, 12); ctx.lineTo(-7, -7); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.shadowBlur = 0; ctx.fillStyle = '#ffe066'; ctx.beginPath(); ctx.arc(0, -5, 2.6, 0, 6.283); ctx.fill();
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(a + Math.PI / 2 + Math.sin(ts * 14 + k) * 0.05 + 0.2);
+      drawDagger(ctx, pink);
       ctx.restore();
     }
     ctx.restore();
@@ -1109,14 +1246,14 @@
     let r = Math.random() * tot, pick = pool[0];
     for (const p of pool) { r -= p.w; if (r <= 0) { pick = p; break; } }
     const s = pick.t;
-    if (s === 'gold_s') { const g = rndi(15, 30); return { t: s, icon: '🪙', short: '+' + g + 'G', title: '🪙 ' + tr('rwGold') + ' +' + g, sub: '' }; }
-    if (s === 'gold_l') { const g = rndi(60, 120); return { t: s, icon: '💰', short: '+' + g + 'G', title: '💰 ' + tr('rwGold') + ' 대박 +' + g, sub: '' }; }
-    if (s === 'gem_s') { const g = rndi(2, 4); return { t: s, icon: '💎', short: '+' + g + '💎', title: '💎 ' + tr('rwGem') + ' +' + g, sub: '' }; }
-    if (s === 'gem_l') { const g = rndi(6, 10); return { t: s, icon: '💠', short: '+' + g + '💎', title: '💠 ' + tr('rwGem') + ' +' + g, sub: '' }; }
-    if (s === 'summon') return { t: s, icon: '🎟️', short: '★2 소환권', title: '🎟️ ' + tr('rwTicket') + ' +1', sub: '' };
-    if (s === 'frame') return { t: s, icon: '✨', short: '★별빛 프레임', title: '✨ ' + tr('rwFrame'), sub: '' };
-    if (s === 'buff2x') return { t: s, icon: '🔥', short: '2배 버프', title: '🔥 ' + tr('rwBuff2x') + ' +1', sub: '' };
-    return { t: 'jackpot', icon: '★', short: '황금 상자', title: tr('rwJackpot'), sub: '' };
+    if (s === 'gold_s') { const g = rndi(15, 30); return { t: s, icon: '🪙', iconSrc: 'assets/ui/icon-coin.png', short: '+' + g + 'G', title: tr('rwGold') + ' +' + g, sub: '' }; }
+    if (s === 'gold_l') { const g = rndi(60, 120); return { t: s, icon: '💰', iconSrc: 'assets/ui/icon-coin.png', short: '+' + g + 'G', title: tr('rwGold') + ' +' + g, sub: '' }; }
+    if (s === 'gem_s') { const g = rndi(2, 4); return { t: s, icon: '💎', iconSrc: 'assets/ui/icon-diamond.png', short: '+' + g + '💎', title: tr('rwGem') + ' +' + g, sub: '' }; }
+    if (s === 'gem_l') { const g = rndi(6, 10); return { t: s, icon: '💠', iconSrc: 'assets/ui/icon-diamond.png', short: '+' + g + '💎', title: tr('rwGem') + ' +' + g, sub: '' }; }
+    if (s === 'summon') return { t: s, icon: '🎟️', iconSrc: 'assets/ui/icon-ticket.png', short: '★2 소환권', title: tr('rwTicket') + ' +1', sub: '' };
+    if (s === 'frame') return { t: s, icon: '✨', iconSrc: 'assets/ui/icon-frame.png', short: '★별빛 프레임', title: tr('rwFrame'), sub: '' };
+    if (s === 'buff2x') return { t: s, icon: '🔥', iconSrc: 'assets/ui/icon-ore.png', short: '2배 버프', title: tr('rwBuff2x') + ' +1', sub: '' };
+    return { t: 'jackpot', icon: '★', iconSrc: 'assets/ui/icon-chest.png', short: '황금 상자', title: tr('rwJackpot'), sub: '' };
   }
 
   function buildDeck() {
@@ -1127,26 +1264,31 @@
 
   function applyCardReward(r) {
     const s = bridge.getSave();
+    const ic = r.iconSrc || 'assets/ui/icon-coin.png';
     switch (r.t) {
       case 'gold_s': case 'gold_l': {
         const g = parseInt(r.short.replace(/[^0-9]/g, ''), 10) || 0;
-        bridge.addGold(g); return { title: r.title, sub: '' };
+        bridge.addGold(g); return { title: r.title, sub: '', iconSrc: ic };
       }
       case 'gem_s': case 'gem_l': {
         const g = parseInt(r.short.replace(/[^0-9]/g, ''), 10) || 0;
-        bridge.addGems(g); return { title: r.title, sub: '' };
+        bridge.addGems(g); return { title: r.title, sub: '', iconSrc: ic };
       }
-      case 'summon': bridge.addTicket(1); return { title: r.title, sub: tr('rwSummonSub') };
+      case 'summon': bridge.addTicket(1); return { title: r.title, sub: tr('rwSummonSub'), iconSrc: ic };
       case 'frame': {
-        if ((s.bank.frames || 0) < 1) { bridge.addFrame(); return { title: r.title, sub: '' }; }
-        bridge.addGold(80); bridge.addGems(6); return { title: r.title, sub: tr('rwFrameOwned') };
+        if ((s.bank.frames || 0) < 1) { bridge.addFrame(); return { title: r.title, sub: '', iconSrc: ic }; }
+        bridge.addGold(80); bridge.addGems(6); return { title: r.title, sub: tr('rwFrameOwned'), iconSrc: ic };
       }
-      case 'buff2x': bridge.addBuff('arena2x', 1); return { title: r.title, sub: tr('arenaBuff2x') };
+      case 'buff2x': bridge.addBuff('arena2x', 1); return { title: r.title, sub: tr('arenaBuff2x'), iconSrc: ic };
       default: {
         bridge.addGold(200); bridge.addGems(15); bridge.addTicket(1);
-        return { title: r.title, sub: '🪙 +200 · 💎 +15 · 🎟️ +1' };
+        return { title: r.title, sub: tr('rwGold') + ' +200 · ' + tr('rwGem') + ' +15 · ' + tr('rwTicket') + ' +1', iconSrc: 'assets/ui/icon-chest.png' };
       }
     }
+  }
+
+  function itemRevealHTML(iconSrc, title, sub) {
+    return `<div class="item-reveal"><span class="ir-rays" aria-hidden="true"></span><img class="ir-icon" src="${iconSrc}" alt="" draggable="false"><b class="ir-title">${title}</b>${sub ? `<span class="ir-sub">${sub}</span>` : ''}</div>`;
   }
 
   function cardsFrameHTML() {
@@ -1156,7 +1298,7 @@
       const d = deck[i] || { icon: '✦', short: '' };
       html += `<button type="button" class="fcard${frameOn ? ' frame-on' : ''}" data-i="${i}" aria-label="card ${i + 1}">
         <span class="fc-face fc-back"></span>
-        <span class="fc-face fc-front"><span class="fc-ico">${d.icon}</span><span class="fc-txt">${d.short}</span></span>
+        <span class="fc-face fc-front"><span class="fc-ico">${d.iconSrc ? `<img src="${d.iconSrc}" alt="">` : d.icon}</span><span class="fc-txt">${d.short}</span></span>
       </button>`;
     }
     return html;
@@ -1239,17 +1381,17 @@
     const res = applyCardReward(r);
     bridge.persist();
     if (r.t === 'jackpot') {
-      els.jackpotReward.textContent = res.sub;
+      els.jackpotReward.innerHTML = `<span class="jp-item"><img src="assets/ui/icon-coin.png" alt="" draggable="false"><b>+200</b></span><span class="jp-item"><img src="assets/ui/icon-diamond.png" alt="" draggable="false"><b>+15</b></span><span class="jp-item"><img src="assets/ui/icon-ticket.png" alt="" draggable="false"><b>+1</b></span>`;
       els.jackpotMask.hidden = false;
       burstJackpot();
       try { bridge.audio.victory(); bridge.audio.explosion(); } catch (e) { /* ignore */ }
       els.cardsResult.hidden = false;
       els.cardsResult.className = 'cards-result jackpot';
-      els.cardsResult.innerHTML = `<span class="cr-big">${res.title}</span><span class="cr-sub">${res.sub}</span>`;
+      els.cardsResult.innerHTML = itemRevealHTML(res.iconSrc, res.title, res.sub);
     } else {
       els.cardsResult.className = 'cards-result';
       els.cardsResult.hidden = false;
-      els.cardsResult.innerHTML = `<span class="cr-big">${res.title}</span><span class="cr-sub">${res.sub}</span>`;
+      els.cardsResult.innerHTML = itemRevealHTML(res.iconSrc, res.title, res.sub);
       burstAtCard(node, r.t === 'gold_l' || r.t === 'gem_l' || r.t === 'summon' || r.t === 'frame' || r.t === 'buff2x');
       try { bridge.audio.merge(r.t === 'gold_s' || r.t === 'gem_s' ? 2 : 4); bridge.audio.coin(); } catch (e) { /* ignore */ }
     }
@@ -1331,81 +1473,338 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* 🔮 매일 별빛 캡슐                                                    */
+  /* 🔮 매일 별빛 캡슐 v3.6 — 유리돔 머신 · 물리 캡슐 · 대형 보상 카드       */
   /* ------------------------------------------------------------------ */
-  let capBusy = false;
-  function capsuleRewardRoll() {
-    const pool = [{ t: 'gold', w: 34 }, { t: 'gems', w: 26 }, { t: 'star', w: 20 }, { t: 'luck', w: 20 }];
-    let tot = 0; pool.forEach((p) => { tot += p.w; });
-    let r = Math.random() * tot, pick = pool[0];
-    for (const p of pool) { r -= p.w; if (r <= 0) { pick = p; break; } }
-    if (pick.t === 'gold') { const g = rndi(20, 80); return { t: 'gold', cls: 'gold', icon: '🪙', title: '🪙 ' + tr('rwGold') + ' +' + g, sub: tr('capsuleSubGold'), apply: () => bridge.addGold(g) }; }
-    if (pick.t === 'gems') { const g = rndi(1, 5); return { t: 'gems', cls: 'gem', icon: '💎', title: '💎 ' + tr('rwGem') + ' +' + g, sub: tr('capsuleSubGem'), apply: () => bridge.addGems(g) }; }
-    if (pick.t === 'star') return { t: 'star', cls: 'star', icon: '★', title: '★ ' + tr('rwStarUp'), sub: tr('capsuleSubStar'), apply: () => bridge.addBuff('heroUp', 1) };
-    return { t: 'luck', cls: 'luck', icon: '🍀', title: '🍀 ' + tr('rwLuck') + ' +' + tr('rwCard') + ' 1', sub: tr('capsuleSubLuck'), apply: () => { const m = miniState(); m.cards.bonus = (m.cards.bonus || 0) + 1; m.cards.date = todayStr(); bridge.addGems(2); bridge.persist(); } };
+  let capBusy = false, capState = 'idle', capReady = null, capForceNext = null;
+  let capTimers = [], capShotDelay = 0;
+  const CAPW = 414, CAPH = 760;                       // 머신 이미지 좌표계
+  const DOME = { cx: 203, cy: 300, rx: 174, ry: 134 }; // 유리돔 안쪽 타원(캡슐이 튀는 범위)
+  const BALL_COLORS = ['gold', 'purple', 'blue', 'pink', 'mint'];
+  const capPhys = { balls: [], raf: 0, last: 0, jumble: 0, on: false };
+  const CAP_TYPES = [{ t: 'gold', w: 34 }, { t: 'gems', w: 26 }, { t: 'star', w: 20 }, { t: 'luck', w: 20 }];
+  const CAP_RAR = { gold: [['N', 0.6], ['R', 0.4]], gems: [['R', 0.5], ['SR', 0.5]], star: [['SR', 0.5], ['SSR', 0.5]], luck: [['SSR', 0.4], ['UR', 0.6]] };
+  const CAP_RAR_ORDER = ['N', 'R', 'SR', 'SSR', 'UR'];
+
+  function capClearTimers() { capTimers.forEach(clearTimeout); capTimers = []; }
+  function capRarityTotals() {
+    const out = { N: 0, R: 0, SR: 0, SSR: 0, UR: 0 };
+    const tot = CAP_TYPES.reduce((a, p) => a + p.w, 0);
+    CAP_TYPES.forEach((p) => CAP_RAR[p.t].forEach(([r, pr]) => { out[r] += (p.w / tot) * pr * 100; }));
+    return out;
   }
-  function renderCapsuleBalls() {
-    const cols = ['gold', 'gem', 'star', 'luck'];
-    let html = '<div class="cap-shine"></div>';
-    // 돔 안에 통통 튀는 캡슐 14개 (원형 안쪽 배치)
-    const spots = [[24, 34], [62, 22], [104, 26], [140, 40], [20, 82], [56, 70], [96, 66], [134, 78], [152, 104], [30, 126], [70, 114], [108, 116], [138, 134], [88, 148], [46, 146]];
-    spots.forEach((p, i) => {
-      const c = cols[(i * 3 + 1) % 4];
-      html += `<span class="cap-ball ${c}" style="left:${p[0]}px;top:${p[1]}px;--bd:${(1.5 + (i % 5) * 0.22).toFixed(2)}s;--bx:${(i % 2 ? 6 : -7)}px;--by:${-6 - (i % 4) * 2}px;--by2:${8 + (i % 3) * 3}px;animation-delay:-${(i * 0.37).toFixed(2)}s"></span>`;
+  function capRarityOf(t, pickRar) {
+    const rows = CAP_RAR[t] || CAP_RAR.gold;
+    let rar = rows[rows.length - 1][0];
+    const x = pickRar != null ? pickRar : Math.random();
+    let acc = 0;
+    for (const row of rows) { acc += row[1]; if (x < acc) { rar = row[0]; break; } }
+    return rar;
+  }
+  function capsuleRewardRoll() {
+    let pick = 'gold', forceRar = null;
+    if (capForceNext) { pick = capForceNext.t; forceRar = capForceNext.x; capForceNext = null; }
+    else {
+      let r = Math.random() * 100;
+      for (const p of CAP_TYPES) { r -= p.w; if (r <= 0) { pick = p.t; break; } }
+    }
+    const rar = capRarityOf(pick, forceRar);
+    const rarCls = rar.toLowerCase();
+    if (pick === 'gold') { const g = rndi(20, 80); return { t: 'gold', cls: 'gold', rar, rarCls, iconSrc: 'assets/ui/icon-coin.png', title: tr('rwGold') + ' +' + g, sub: tr('capsuleSubGold'), apply: () => bridge.addGold(g) }; }
+    if (pick === 'gems') { const g = rndi(1, 5); return { t: 'gems', cls: 'gem', rar, rarCls, iconSrc: 'assets/ui/icon-diamond.png', title: tr('rwGem') + ' +' + g, sub: tr('capsuleSubGem'), apply: () => bridge.addGems(g) }; }
+    if (pick === 'star') return { t: 'star', cls: 'star', rar, rarCls, iconSrc: 'assets/ui/icon-ore.png', title: tr('rwStarUp'), sub: tr('capsuleSubStar'), apply: () => bridge.addBuff('heroUp', 1) };
+    return { t: 'luck', cls: 'luck', rar, rarCls, iconSrc: 'assets/ui/icon-rune.png', title: tr('rwLuck') + ' + ' + tr('rwCard') + ' 1', sub: tr('capsuleSubLuck'), apply: () => { const m = miniState(); m.cards.bonus = (m.cards.bonus || 0) + 1; m.cards.date = todayStr(); bridge.addGems(2); bridge.persist(); } };
+  }
+
+  /* ---------- 유리돔 안 캡슐 물리 (진짜 튕김) ---------- */
+  function capBallInit() {
+    const layer = els.capBalls; if (!layer) return;
+    if (capPhys.balls.length) return;
+    const N = 18;
+    let html = '';
+    for (let i = 0; i < N; i++) {
+      const r = 15 + (i % 4) * 1.8;
+      const ang = Math.random() * 6.283, rr = Math.sqrt(Math.random()) * 0.78;
+      const x = DOME.cx + Math.cos(ang) * DOME.rx * rr * 0.8;
+      const y = DOME.cy + Math.sin(ang) * DOME.ry * rr * 0.7 - 30;
+      capPhys.balls.push({ x, y, vx: rnd(-60, 60), vy: rnd(0, 80), r, el: null });
+      html += `<i class="cap-orb b-${BALL_COLORS[i % 5]}"></i>`;
+    }
+    layer.innerHTML = html;
+    capPhys.balls.forEach((b, i) => {
+      b.el = layer.children[i];
+      b.el.style.width = (2 * b.r / CAPW * 100).toFixed(2) + '%';
+      b.el.style.left = (b.x / CAPW * 100).toFixed(2) + '%';
+      b.el.style.top = (b.y / CAPH * 100).toFixed(2) + '%';
     });
-    els.capDome.innerHTML = html;
+  }
+  function capPhysStep(dt) {
+    const P = capPhys, bs = P.balls, g = 1500;
+    if (P.jumble > 0) {
+      P.jumble -= dt;
+      for (const b of bs) {
+        b.vx += (Math.random() * 2 - 1) * 5600 * dt;
+        b.vy += (-5400 + Math.random() * 2800) * dt;
+      }
+    } else if (Math.random() < dt * 2.2) {
+      // 잔잔히 쉬는 중에도 가끔 톡톡 튀어 생동감
+      const b = bs[Math.floor(Math.random() * bs.length)];
+      b.vx += (Math.random() * 2 - 1) * 240; b.vy -= 240 + Math.random() * 200;
+    }
+    for (const b of bs) {
+      b.vy += g * dt;
+      b.vx *= (1 - 0.35 * dt); b.vy *= (1 - 0.12 * dt);
+      const sp = Math.hypot(b.vx, b.vy);
+      if (sp > 1500) { b.vx *= 1500 / sp; b.vy *= 1500 / sp; }
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      const rx = DOME.rx - b.r, ry = DOME.ry - b.r;
+      const nx = (b.x - DOME.cx) / rx, ny = (b.y - DOME.cy) / ry;
+      const d = Math.sqrt(nx * nx + ny * ny);
+      if (d > 1) {
+        b.x = DOME.cx + (nx / d) * rx; b.y = DOME.cy + (ny / d) * ry;
+        let gx = nx / rx, gy = ny / ry; const gl = Math.hypot(gx, gy) || 1; gx /= gl; gy /= gl;
+        const vn = b.vx * gx + b.vy * gy;
+        if (vn > 0) { b.vx -= 1.72 * vn * gx; b.vy -= 1.72 * vn * gy; }
+      }
+    }
+    for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
+      const a = bs[i], c = bs[j];
+      const dx = c.x - a.x, dy = c.y - a.y, dist = Math.hypot(dx, dy), min = a.r + c.r;
+      if (dist > 0.01 && dist < min) {
+        const ux = dx / dist, uy = dy / dist, push = (min - dist) / 2;
+        a.x -= ux * push; a.y -= uy * push; c.x += ux * push; c.y += uy * push;
+        const vn = (c.vx - a.vx) * ux + (c.vy - a.vy) * uy;
+        if (vn < 0) { const imp = -0.78 * vn; a.vx -= imp * ux; a.vy -= imp * uy; c.vx += imp * ux; c.vy += imp * uy; }
+      }
+    }
+    for (const b of bs) {
+      if (!b.el) continue;
+      b.el.style.left = (b.x / CAPW * 100).toFixed(2) + '%';
+      b.el.style.top = (b.y / CAPH * 100).toFixed(2) + '%';
+    }
+  }
+  function capLoop(now) {
+    if (!capPhys.on) return;
+    let dt = (now - capPhys.last) / 1000; if (!(dt > 0)) dt = 0.016;
+    capPhys.last = now; dt = Math.min(0.033, dt);
+    capPhysStep(dt);
+    capPhys.raf = requestAnimationFrame(capLoop);
+  }
+  function capStartPhys() { if (capPhys.on) return; capPhys.on = true; capPhys.last = performance.now(); capPhys.raf = requestAnimationFrame(capLoop); }
+  function capStopPhys() { capPhys.on = false; cancelAnimationFrame(capPhys.raf); }
+
+  /* ---------- 머신 UI ---------- */
+  function setCapMsg(html) { if (els.capsuleReward) els.capsuleReward.innerHTML = html || ''; }
+  function capResetStr() {
+    const now = new Date(), mid = new Date(now); mid.setHours(24, 0, 0, 0);
+    let s = Math.max(0, Math.floor((mid - now) / 1000));
+    const h = String(Math.floor(s / 3600)).padStart(2, '0'), m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+    return tr('capsuleResetIn', { h, m });
+  }
+  function renderCapRates() {
+    if (!els.capRatesList) return;
+    const tot = capRarityTotals();
+    els.capRatesTitle.textContent = tr('capsuleRatesTitle');
+    if (els.capRatesOk) els.capRatesOk.textContent = tr('okLabel');
+    els.capRatesNote.textContent = tr('capsuleRatesNote') + ' ' + tr('capsuleRateReward') + ': ' + tr('capsuleRewardLine');
+    els.capRatesList.innerHTML = CAP_RAR_ORDER.map((r) => {
+      const col = { N: '#9fb4d8', R: '#64b8ff', SR: '#c48cff', SSR: '#ffd54f', UR: '#ff9ecb' }[r];
+      return `<div class="sum-rate-row rar-${r}"><b>${r}</b><span>${tr('rar' + r)}</span><i style="color:${col}">${tot[r].toFixed(1)}%</i></div>`;
+    }).join('');
   }
   function renderCapsuleInfo() {
+    if (!els.capsuleFree) return;
     const left = capsuleLeft(), bank = bridge.getSave().bank || {};
     els.capsuleFree.textContent = tr('capsuleLeftFmt', { n: left });
-    els.capsuleGem.textContent = bank.gems || 0; els.capsuleGold.textContent = bank.gold || 0;
-    els.capsuleBtn.disabled = left <= 0 || capBusy;
-    els.capsuleBtn.textContent = left > 0 ? (tr('capsuleBtn') + ' · ' + tr('capsuleLeftFmt', { n: left })) : tr('capsuleDone');
+    if (els.capsuleGem) els.capsuleGem.textContent = bank.gems || 0;
+    if (els.capsuleGold) els.capsuleGold.textContent = bank.gold || 0;
+    if (els.capLeftInfo) els.capLeftInfo.textContent = tr('capsuleLeftFmt', { n: left });
+    if (els.capResetInfo) els.capResetInfo.textContent = capResetStr();
+    if (els.capsuleBtn) {
+      els.capsuleBtn.disabled = left <= 0 || capBusy;
+      els.capsuleBtn.textContent = left > 0 ? (tr('capsuleBtn') + ' · ' + tr('capsuleLeftFmt', { n: left })) : tr('capsuleDone');
+    }
+  }
+  function capResetVisuals() {
+    capClearTimers();
+    const rays = els.capRays, fx = els.capFx, machine = els.capMachine;
+    if (rays) rays.className = 'cap-rays';
+    if (fx) fx.innerHTML = '';
+    if (machine) machine.classList.remove('spin');
+    if (els.capDialGlow) els.capDialGlow.classList.remove('on');
+    if (els.capFlap) els.capFlap.classList.remove('open');
+    hideCapCard();
+    capReady = null;
+    if (els.capScene) els.capScene.classList.remove('open');
   }
   function openCapsule() {
     normalizeDaily();
     els.capsuleOverlay.hidden = false;
-    renderCapsuleBalls();
-    els.capsuleReward.innerHTML = `<span>${tr('capsuleHint')}</span>`;
-    capBusy = false;
+    capBusy = false; capState = 'idle';
+    capResetVisuals();
+    capBallInit();
+    capStartPhys();
+    setCapMsg(`<span>${tr('capsuleHint')}</span>`);
+    renderCapRates();
     renderCapsuleInfo();
     try { bridge.audio.select(); } catch (e) { /* ignore */ }
+  }
+  function capsuleCleanup() {
+    capClearTimers();
+    capStopPhys();
+    capBusy = false; capState = 'idle'; capReady = null;
+  }
+
+  /* ---------- ① 다이얼 회전 + ② 캡슐 뒤섞임 ---------- */
+  function startCapDialSpin() {
+    const dial = els.capDial;
+    try {
+      if (dial && dial.animate) {
+        dial.getAnimations && dial.getAnimations().forEach((a) => a.cancel());
+        dial.animate([
+          { transform: 'translate(-50%, -50%) rotate(0deg)', offset: 0, easing: 'cubic-bezier(.2, 1.8, .45, 1)' },
+          { transform: 'translate(-50%, -50%) rotate(26deg)', offset: 0.1, easing: 'cubic-bezier(.4, 0, .6, 1)' },
+          { transform: 'translate(-50%, -50%) rotate(16deg)', offset: 0.17, easing: 'cubic-bezier(.45, 0, .25, 1)' },
+          { transform: 'translate(-50%, -50%) rotate(736deg)', offset: 1 }
+        ], { duration: 950, fill: 'forwards' });
+      }
+    } catch (e) { /* ignore */ }
   }
   function capsulePop() {
     if (capBusy) return;
     const left = capsuleLeft();
     if (left <= 0) return;
-    capBusy = true;
+    capBusy = true; capState = 'spin';
     const m = miniState();
     if (m.capsule.date !== todayStr()) { m.capsule.date = todayStr(); m.capsule.used = 0; }
     m.capsule.used++; m.capsule.total = (m.capsule.total || 0) + 1;
     const r = capsuleRewardRoll();
     bridge.persist();
+    capResetVisuals();
+    const machine = els.capMachine;
+    if (machine) { void machine.offsetWidth; machine.classList.add('spin'); }
+    startCapDialSpin();
+    if (els.capDialGlow) els.capDialGlow.classList.add('on');
+    capPhys.jumble = 0.98;
     renderCapsuleInfo();
-    // 떨어지는 캡슐
-    const drop = document.createElement('span');
-    drop.className = 'cap-drop cap-ball ' + r.cls;
-    els.capDome.parentElement.appendChild(drop);
-    try { bridge.audio.select(); bridge.audio.summon(); } catch (e) { /* ignore */ }
-    setTimeout(() => {
-      drop.remove();
-      // 팡 터짐 파티클
-      const box = els.capBurst; box.innerHTML = '';
-      const pc = { gold: '#ffd166', gem: '#8fe6ff', star: '#c08bff', luck: '#8be36b' }[r.cls];
-      for (let i = 0; i < 18; i++) {
-        const sp = document.createElement('i'); sp.className = 'cb-p';
-        const a = Math.random() * 6.283, d = 30 + Math.random() * 70;
-        sp.style.setProperty('--dx', Math.cos(a) * d + 'px'); sp.style.setProperty('--dy', Math.sin(a) * d + 'px');
-        sp.style.background = [pc, '#ffffff', '#ffe08a'][i % 3];
-        box.appendChild(sp);
-      }
-      r.apply();
-      bridge.persist();
-      els.capsuleReward.innerHTML = `<span class="cr-pop">${r.title}</span><span class="cr-sub">${r.sub}</span>`;
-      try { bridge.audio.pop(); bridge.audio.merge(r.t === 'luck' || r.t === 'star' ? 4 : 2); bridge.audio.coin(); } catch (e) { /* ignore */ }
-      refresh();
-      setTimeout(() => { capBusy = false; renderCapsuleInfo(); refresh(); }, 450);
-    }, 520);
+    setCapMsg(`<span class="cr-spin">${tr('capsuleSpinTxt')}</span>`);
+    try { bridge.audio.ratchet(13); bridge.audio.summon(); } catch (e) { /* ignore */ }
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* ignore */ }
+    capTimers.push(setTimeout(() => { if (machine) machine.classList.remove('spin'); if (els.capDialGlow) els.capDialGlow.classList.remove('on'); }, 980));
+    capTimers.push(setTimeout(() => { if (els.capFlap) els.capFlap.classList.add('open'); }, 760));
+    capTimers.push(setTimeout(() => { ejectCapsule(r); }, 920));
+  }
+
+  /* ---------- ③ 배출구에서 통! 통! 굴러 나와 중앙 확대 ---------- */
+  function ejectCapsule(r) {
+    const fx = els.capFx, flap = els.capFlap;
+    if (!fx) return;
+    capState = 'eject';
+    const fr = fx.getBoundingClientRect(), mr = flap ? flap.getBoundingClientRect() : fr;
+    const sx = mr.left - fr.left + mr.width / 2, sy = mr.top - fr.top + mr.height * 0.72;
+    const ex = fr.width / 2, ey = fr.height * 0.46;
+    const dx = sx - ex, dy = sy - ey;
+    const cap = document.createElement('div');
+    cap.className = 'cap-capsule rar-' + r.rarCls;
+    cap.id = 'capCapsule';
+    cap.innerHTML = '<span class="cap-halo" aria-hidden="true"></span><div class="cap-half cap-top"><i class="cap-shine"></i></div><div class="cap-half cap-bot"><i class="cap-shine"></i></div>';
+    cap.style.left = ex + 'px'; cap.style.top = ey + 'px';
+    fx.appendChild(cap);
+    const frames = [
+      { transform: `translate(${dx.toFixed(1)}px, ${(dy + 4).toFixed(1)}px) scale(.40) rotate(0deg)`, opacity: 0, offset: 0 },
+      { transform: `translate(${dx.toFixed(1)}px, ${(dy + 8).toFixed(1)}px) scale(.52) rotate(40deg)`, opacity: 1, offset: 0.1 },
+      { transform: `translate(${(dx * 0.72).toFixed(1)}px, ${(dy * 0.82 - 104).toFixed(1)}px) scale(.68) rotate(150deg)`, offset: 0.28 },
+      { transform: `translate(${(dx * 0.6).toFixed(1)}px, ${(dy * 0.72 + 10).toFixed(1)}px) scale(.78) rotate(215deg)`, offset: 0.42 },
+      { transform: `translate(${(dx * 0.34).toFixed(1)}px, ${(dy * 0.44 - 86).toFixed(1)}px) scale(.94) rotate(330deg)`, offset: 0.58 },
+      { transform: `translate(${(dx * 0.16).toFixed(1)}px, ${(dy * 0.2 + 6).toFixed(1)}px) scale(1.04) rotate(370deg)`, offset: 0.74 },
+      { transform: `translate(${(dx * 0.05).toFixed(1)}px, ${(dy * 0.06 - 34).toFixed(1)}px) scale(1.16) rotate(396deg)`, offset: 0.86 },
+      { transform: 'translate(0px, 0px) scale(1.06) rotate(404deg)', offset: 1 }
+    ];
+    try { if (cap.animate) cap.animate(frames, { duration: 980, easing: 'linear', fill: 'forwards' }); } catch (e) { /* ignore */ }
+    try { bridge.audio.capsuleRoll(); } catch (e) { /* ignore */ }
+    capTimers.push(setTimeout(() => { if (els.capFlap) els.capFlap.classList.remove('open'); }, 520));
+    capTimers.push(setTimeout(() => {
+      capState = 'wait'; capReady = r;
+      cap.classList.add('ready');
+      setCapMsg(`<span class="cr-tap">${tr('capsuleTapTxt')}</span>`);
+      capTimers.push(setTimeout(() => { if (capState === 'wait') capOpenCapsule(); }, 1500));
+    }, 980));
+  }
+
+  /* ---------- ④ 탭(또는 1.5초 자동) → 쩍! 갈라지며 대형 아이템 공개 ---------- */
+  function capSpawnSparks(x, y, rar) {
+    const fx = els.capFx; if (!fx) return;
+    const pal = { n: ['#8fd4ff', '#d6f3ff', '#ffffff'], r: ['#64b8ff', '#a8e4ff', '#ffffff'], sr: ['#c48cff', '#e6c8ff', '#b58cff', '#ffffff'], ssr: ['#ffd54f', '#ffe9a8', '#fff6d8', '#ffb347'], ur: ['#ff9ecb', '#ffd166', '#a8f08a', '#8fe6ff', '#b58cff', '#ffffff'] }[rar] || ['#ffd166', '#ffffff'];
+    for (let i = 0; i < 34; i++) {
+      const sp = document.createElement('i'); sp.className = 'cap-spark' + (i % 3 === 0 ? ' star' : '');
+      const a = Math.random() * 6.283, d = 60 + Math.random() * 170;
+      sp.style.left = x + 'px'; sp.style.top = y + 'px';
+      sp.style.setProperty('--dx', (Math.cos(a) * d).toFixed(1) + 'px');
+      sp.style.setProperty('--dy', (Math.sin(a) * d).toFixed(1) + 'px');
+      sp.style.setProperty('--sc', (0.5 + Math.random() * 1.1).toFixed(2));
+      sp.style.background = pal[i % pal.length];
+      sp.style.animationDelay = (Math.random() * 0.06).toFixed(2) + 's';
+      fx.appendChild(sp);
+      setTimeout(() => sp.remove(), 950);
+    }
+  }
+  function showCapCard(r) {
+    const card = els.capCard; if (!card) return;
+    card.className = 'cap-card rar-' + r.rarCls;
+    card.innerHTML = `<div class="cap-card-rays" aria-hidden="true"></div>
+      <div class="cap-card-rar"><b>${tr('rar' + r.rar)}</b><em>${r.rar}</em></div>
+      <img class="cap-card-icon" src="${r.iconSrc}" alt="" draggable="false">
+      <b class="cap-card-title">${r.title}</b>
+      <span class="cap-card-sub">${r.sub || ''}</span>`;
+    card.hidden = false;
+    void card.offsetWidth;
+  }
+  function hideCapCard() { const c = els.capCard; if (c) { c.hidden = true; c.innerHTML = ''; } }
+  function capOpenCapsule() {
+    if (capState !== 'wait' || !capReady) return;
+    capState = 'open';
+    capClearTimers();
+    const r = capReady, fx = els.capFx, cap = $('capCapsule');
+    const fr = fx ? fx.getBoundingClientRect() : { width: 300, height: 400 };
+    const cx = fr.width / 2, cy = fr.height * 0.46;
+    if (cap) {
+      cap.classList.remove('ready'); cap.classList.add('split');
+      const top = cap.querySelector('.cap-top'), bot = cap.querySelector('.cap-bot');
+      try {
+        if (top && top.animate) top.animate([
+          { transform: 'translate(0, 0) rotate(0deg)', opacity: 1, offset: 0 },
+          { transform: 'translate(-30px, -46px) rotate(-16deg)', opacity: 1, offset: 0.44 },
+          { transform: 'translate(-86px, -116px) rotate(-42deg)', opacity: 0, offset: 1 }
+        ], { duration: 720, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'forwards' });
+        if (bot && bot.animate) bot.animate([
+          { transform: 'translate(0, 0) rotate(0deg)', opacity: 1, offset: 0 },
+          { transform: 'translate(32px, 48px) rotate(14deg)', opacity: 1, offset: 0.44 },
+          { transform: 'translate(90px, 122px) rotate(34deg)', opacity: 0, offset: 1 }
+        ], { duration: 720, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'forwards' });
+        if (cap.animate) cap.animate([
+          { transform: 'translate(0px, 0px) scale(1.06) rotate(404deg)' }, { transform: 'translate(0px, 0px) scale(1.22) rotate(404deg)', offset: 0.25 }, { transform: 'translate(0px, 0px) scale(0.98) rotate(404deg)', offset: 1 }
+        ], { duration: 720, easing: 'ease-out', fill: 'forwards' });
+      } catch (e) { /* ignore */ }
+    }
+    if (els.capRays) { els.capRays.className = 'cap-rays show rar-' + r.rarCls; }
+    capSpawnSparks(cx, cy, r.rarCls);
+    if (els.capScene) els.capScene.classList.add('open');
+    try {
+      bridge.audio.capsuleCrack(); bridge.audio.pop();
+      if (r.rar === 'UR') bridge.audio.victory(); else if (r.rar === 'SSR') bridge.audio.merge(5); else if (r.rar === 'SR') bridge.audio.merge(3);
+      bridge.audio.coin();
+    } catch (e) { /* ignore */ }
+    try { if (navigator.vibrate) navigator.vibrate([14, 26, 22]); } catch (e) { /* ignore */ }
+    r.apply();
+    bridge.persist();
+    refresh();
+    setCapMsg('');
+    capTimers.push(setTimeout(() => { showCapCard(r); }, 320 + capShotDelay)); capShotDelay = 0;
+    capTimers.push(setTimeout(() => {
+      if (cap) cap.remove();
+      if (els.capRays) els.capRays.className = 'cap-rays';
+      capState = 'card'; capReady = null; capBusy = false;
+      renderCapsuleInfo();
+    }, 1500));
   }
 
   /* ------------------------------------------------------------------ */
@@ -1496,6 +1895,8 @@
   const SUB = ['arenaOverlay', 'cardsOverlay', 'capsuleOverlay', 'attendOverlay'];
   function closeSub() {
     SUB.forEach((id) => { els[id].hidden = true; });
+    capsuleCleanup();
+    if (els.capRates) els.capRates.hidden = true;
     if (ARENA.running) { ARENA.running = false; cancelAnimationFrame(ARENA.raf); }
     ARENA.drag = null; els.arenaJoy.hidden = true; els.arDashBtn.hidden = true; els.arZoneWarn.hidden = true;
     els.hubOverlay.hidden = false;
@@ -1503,6 +1904,8 @@
   }
   function closeAll() {
     ['hubOverlay', 'arenaOverlay', 'cardsOverlay', 'capsuleOverlay', 'attendOverlay'].forEach((id) => { if (els[id]) els[id].hidden = true; });
+    capsuleCleanup();
+    if (els.capRates) els.capRates.hidden = true;
     if (ARENA.running) { ARENA.running = false; cancelAnimationFrame(ARENA.raf); }
     if (els.arDashBtn) els.arDashBtn.hidden = true; if (els.arZoneWarn) els.arZoneWarn.hidden = true;
     ARENA.drag = null;
@@ -1603,6 +2006,13 @@
     // ---- capsule ----
     els.capsuleBack.addEventListener('click', closeSub);
     els.capsuleBtn.addEventListener('click', capsulePop);
+    if (els.capScene) els.capScene.addEventListener('pointerdown', (e) => {
+      if (capState === 'wait') { e.preventDefault(); capOpenCapsule(); }
+      else if (capState === 'card' && e.target && e.target.closest && e.target.closest('.cap-card')) { hideCapCard(); }
+    });
+    if (els.capRatesBtn) els.capRatesBtn.addEventListener('click', () => { renderCapRates(); els.capRates.hidden = false; });
+    if (els.capRatesOk) els.capRatesOk.addEventListener('click', () => { els.capRates.hidden = true; });
+    if (els.capRates) els.capRates.addEventListener('click', (e) => { if (e.target === els.capRates) els.capRates.hidden = true; });
 
     // ---- attend ----
     els.attendBack.addEventListener('click', closeSub);
@@ -1660,7 +2070,14 @@
     arenaSkip(sec) { ARENA.t += sec || 20; },
     arenaZone(n) { ARENA.zoneR = n; },
     arenaWatch() { const s = arguments; void s; },
-    capForce(type) { const r = capsuleRewardRoll(); void r; void type; },
+    capForce(rar) {
+      // 테스트용: 다음 캡슐 등급을 강제 (N/R → 골드, SR → 보석, SSR → ★강화, UR → 행운)
+      const map = { UR: ['luck', 0.99], SSR: ['star', 0.99], SR: ['gems', 0.99], R: ['gold', 0.99], N: ['gold', 0.01] };
+      const it = map[rar] || map.N; capForceNext = { t: it[0], x: it[1] };
+    },
+    capState() { return { state: capState, busy: capBusy, ready: capReady ? capReady.rar : null, left: capsuleLeft(), balls: capPhys.balls.length, jumble: capPhys.jumble }; },
+    capShotDelay(ms) { capShotDelay = ms || 0; },
+    capTap() { capOpenCapsule(); },
     cardDeckSet(types) { deck = (types || []).map((t) => t === 'jackpot' ? { t: 'jackpot', icon: '★', short: '황금 상자', title: tr('rwJackpot'), sub: '' } : rollCardReward()); while (deck.length < 9) deck.push(rollCardReward()); renderCards(); },
     openScreen(k) { openScreen(k); },
     setArenaHero(h) { if (bridge.heroUnlocked(h)) arenaHero = h; renderArenaIntro(); }
