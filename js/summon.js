@@ -12,7 +12,7 @@
       sumCharging: '별빛을 모으는 중…', sumSkip: '건너뛰기 ▶', sumFlipAll: '모두 열기', sumTapFlip: '카드를 탭해서 뒤집어 보세요!',
       sumNoGems: '별빛 보석이 부족해요!', sumDaily: '매일 무료 3회 (자정 초기화)',
       rarN: '일반', rarR: '레어', rarSR: 'SR', rarSSR: 'SSR', rarUR: 'UR',
-      ratesTitle: '소환 확률표 (단일 소스)', ratesNote: '50회 이내 SSR 이상 확정 · 100회 이내 UR 확정. 모든 확률은 실제 소환 난수와 동일합니다.',
+      ratesTitle: '소환 확률표 (단일 소스)', ratesNote: '50회 이내 SSR 이상 확정 · 100회 이내 UR 확정 · 10회 소환은 SR 이상 1장 보장. 모든 확률은 실제 소환 난수와 동일합니다.',
       ratesPity: '천장: SSR 이상 {n}/50 · UR {u}/100',
       rwGold: '골드', rwGem: '별빛 보석', rwTicket: '★2 소환권', rwFrame: '별빛 프레임', rwFeather: '성광 깃털', rwHero: '{name} ★2 영웅', rwHeroMax: '{name} ★3 영웅!', rwBless: '별빛 여신의 축복', rwShard: '{name} 조각',
       sumBest: '최고 등급', sumNew: 'NEW!'
@@ -24,7 +24,7 @@
       sumCharging: 'Gathering starlight…', sumSkip: 'Skip ▶', sumFlipAll: 'Flip All', sumTapFlip: 'Tap a card to flip it!',
       sumNoGems: 'Not enough starlight gems!', sumDaily: '3 free daily (resets at midnight)',
       rarN: 'Normal', rarR: 'Rare', rarSR: 'SR', rarSSR: 'SSR', rarUR: 'UR',
-      ratesTitle: 'Summon Rates (single source)', ratesNote: 'SSR+ guaranteed within 50 · UR within 100. All rates match the real RNG.',
+      ratesTitle: 'Summon Rates (single source)', ratesNote: 'SSR+ guaranteed within 50 · UR within 100 · a 10-pull guarantees at least one SR+. All rates match the real RNG.',
       ratesPity: 'Pity: SSR+ {n}/50 · UR {u}/100',
       rwGold: 'Gold', rwGem: 'Starlight Gems', rwTicket: '★2 Summon Ticket', rwFrame: 'Starlight Frame', rwFeather: 'Starlight Feather', rwHero: '{name} ★2 Hero', rwHeroMax: '{name} ★3 Hero!', rwBless: 'Blessing of the Star Goddess', rwShard: '{name} Shard',
       sumBest: 'Best rarity', sumNew: 'NEW!'
@@ -36,7 +36,7 @@
       sumCharging: '星明かりを集めています…', sumSkip: 'スキップ ▶', sumFlipAll: 'すべて開く', sumTapFlip: 'カードをタップしてめくろう！',
       sumNoGems: '星明かりの宝石が足りません！', sumDaily: '毎日無料3回（0時リセット）',
       rarN: 'ノーマル', rarR: 'レア', rarSR: 'SR', rarSSR: 'SSR', rarUR: 'UR',
-      ratesTitle: '召喚確率表（単一ソース）', ratesNote: '50回以内にSSR以上確定 · 100回以内にUR確定。確率は実際の乱数と同一です。',
+      ratesTitle: '召喚確率表（単一ソース）', ratesNote: '50回以内にSSR以上確定 · 100回以内にUR確定 · 10回召喚はSR以上1枚保証。確率は実際の乱数と同一です。',
       ratesPity: '天井: SSR以上 {n}/50 · UR {u}/100',
       rwGold: 'ゴールド', rwGem: '星明かりの宝石', rwTicket: '★2召喚券', rwFrame: '星明かりフレーム', rwFeather: '星明かりの羽根', rwHero: '{name} ★2 ヒーロー', rwHeroMax: '{name} ★3 ヒーロー！', rwBless: '星の女神の祝福', rwShard: '{name} の欠片',
       sumBest: '最高レア', sumNew: 'NEW!'
@@ -288,6 +288,10 @@
     // 결과 미리 굴리기 (단일 소스 RNG + 천장)
     results = []; revealed = 0;
     for (let i = 0; i < n; i++) { const r = pickRarity(st); results.push(rollReward(r)); }
+    // 10회 소환은 SR 이상 1장 보장
+    if (n >= 10 && !results.some(function (x) { return RANK[x.r] >= RANK.SR; })) {
+      results[results.length - 1] = rollReward('SR');
+    }
     results.forEach(applyReward);
     bridge.persist();
     lastPullBest = results.reduce(function (a, b) { return RANK[b.r] > RANK[a] ? b.r : a; }, 'N');
