@@ -94,7 +94,8 @@
     freezeSeq: 0,
     miniPaused: false,
     lastClear: null,
-    wingUses: {}   // v3.7 ★4 날개 출전 바: 이번 스테이지에서 영웅별로 쓴 횟수
+    wingUses: {},   // v3.7 ★4 날개 출전 바: 이번 스테이지에서 영웅별로 쓴 횟수
+    pendingResetToast: 0   // v3.7 축복 선택 뒤에 「보드 리셋」 토스트를 띄우기 위한 예약
   };
   const WING_USES_PER_STAGE = 2;   // ★4 날개 영웅 1명당 스테이지당 무료 즉시 출전 횟수
 
@@ -743,6 +744,7 @@
     els.clearOverlay.hidden = true;
     els.unlockOverlay.hidden = true;
     wingBarSig = '';
+    G.pendingResetToast = 0;
   }
 
   /* ------------------------------------------------------------------ */
@@ -1059,10 +1061,10 @@
     updateActUI(true);
     audio.duck(false);
     G.pendingNext = true;
-    toast(tr('stageResetToast', { n: nextS }), 'wing', 2200);
     const choices = pickBlessings();
     if (choices.length) {
       G.phase = 'blessing';
+      G.pendingResetToast = nextS;
       audio.duck(true);
       sfx.blessingOpen();
       offerBlessing();
@@ -1070,6 +1072,7 @@
       G.pendingNext = false;
       G.phase = 'playing';
       startWave();
+      toast(tr('stageResetToast', { n: nextS }), 'wing', 2200);
     }
     if (window.SBMini && window.SBMini.refresh) window.SBMini.refresh();
   }
@@ -1172,6 +1175,11 @@
     toast('✦ ' + (D.BLESSINGS.find((b) => b.id === id).name[lang()]), 'gold');
     if (G.pendingNext) { G.pendingNext = false; G.phase = 'playing'; startWave(); }
     else G.phase = 'playing';
+    // v3.7 — 축복 토스트가 지나간 뒤 「보드 리셋 · 0에서 새 출발」 안내
+    if (G.pendingResetToast) {
+      const n = G.pendingResetToast; G.pendingResetToast = 0;
+      setTimeout(() => { if (G.phase === 'playing' || G.phase === 'prep') toast(tr('stageResetToast', { n }), 'wing', 2200); }, 950);
+    }
   }
 
   /* ------------------------------------------------------------------ */
